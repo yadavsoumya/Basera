@@ -33,6 +33,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -275,6 +277,19 @@ class BaseraApplicationTests {
 		ReflectionTestUtils.setField(accounts, "adminPassword", "long enough");
 		((ApplicationRunner) accounts).run(null);
 		assertThat(jdbc.sql("select role from users where id = " + owner).query(String.class).single()).isEqualTo("OWNER");
+	}
+
+	@Test
+	<S extends Session> void twoRequestsCanSaveTheSameSessionAtOnce(@Autowired SessionRepository<S> sessions) {
+		S created = sessions.createSession();
+		sessions.save(created);
+		S first = sessions.findById(created.getId());
+		S second = sessions.findById(created.getId());
+		first.setAttribute("token", "first");
+		second.setAttribute("token", "second");
+		sessions.save(first);
+		sessions.save(second);
+		assertThat(sessions.findById(created.getId()).<String>getAttribute("token")).isEqualTo("second");
 	}
 
 	@Test

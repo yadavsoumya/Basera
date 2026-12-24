@@ -166,7 +166,8 @@ class FullFlowTest {
 	private static void logIn(Page page, String email) {
 		page.getByLabel("Email").fill(email);
 		page.getByLabel("Password").fill(PASSWORD);
-		click(page, "Log in");
+		// People double click, so this must work too.
+		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log in").setExact(true)).dblclick();
 	}
 
 	private static void click(Page page, String button) {

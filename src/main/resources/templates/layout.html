@@ -7,6 +7,16 @@
   <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
   <link rel="stylesheet" th:href="@{/webjars/leaflet/leaflet.css}">
   <link rel="stylesheet" th:href="@{/basera.css}">
+  <script>
+    // A double click must not send a form twice.
+    let sent = false;
+    addEventListener('submit', event => {
+      if (event.defaultPrevented) return;
+      if (sent) event.preventDefault();
+      sent = true;
+    });
+    addEventListener('pageshow', () => sent = false);
+  </script>
 </head>
 <body>
   <header class="site-header">
