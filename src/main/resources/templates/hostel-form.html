@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Hostel details', ~{::main})}">
+<main class="container py-4">
+  <p><a th:href="@{/owner}">Back to my hostels</a></p>
+  <h1 class="h2" th:text="${hostel == null} ? 'Add a hostel' : ${hostel.name()}"></h1>
+  <th:block th:replace="~{messages :: messages}"></th:block>
+
+  <form th:action="${hostel == null} ? @{/owner/hostels/new} : @{/owner/hostels/{id}(id=${hostel.id()})}" th:object="${form}" method="post" class="panel">
+    <p th:if="${hostel != null and hostel.status().name() == 'APPROVED'}">Changing the name, address or map pin sends the hostel for approval again.</p>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label for="name" class="form-label">Hostel name</label>
+        <input th:field="*{name}" class="form-control" maxlength="150" required>
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+      </div>
+      <div class="col-md-6">
+        <label for="phone" class="form-label">Phone students can call</label>
+        <input th:field="*{phone}" type="tel" class="form-control" maxlength="19" required>
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></p>
+      </div>
+      <div class="col-md-8">
+        <label for="address" class="form-label">Address</label>
+        <input th:field="*{address}" class="form-control" maxlength="300" required>
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></p>
+      </div>
+      <div class="col-md-4">
+        <label for="gender" class="form-label">For</label>
+        <select id="gender" name="gender" class="form-select" required>
+          <option value="">Choose</option>
+          <option th:each="g : ${genders}" th:value="${g}" th:text="${g.label}" th:selected="${g == form?.gender()}"></option>
+        </select>
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></p>
+      </div>
+      <div class="col-12">
+        <label for="amenities" class="form-label">Amenities, such as Wi-Fi, meals, laundry (optional)</label>
+        <input th:field="*{amenities}" class="form-control" maxlength="500">
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('amenities')}" th:errors="*{amenities}"></p>
+      </div>
+      <div class="col-12">
+        <p class="mb-2">Location: tap the map to place the pin, then drag it to the entrance.</p>
+        <div id="pin-map" class="map" role="region" aria-label="Map for placing the hostel pin" th:data-tiles="${mapTiles}"></div>
+        <button type="button" id="locate" class="btn btn-outline-primary mt-2">I am at the hostel now</button>
+        <p id="location-message" role="status" class="mb-0 mt-2"></p>
+      </div>
+      <div class="col-6">
+        <label for="latitude" class="form-label">Latitude</label>
+        <input th:field="*{latitude}" type="number" step="any" min="-90" max="90" class="form-control" required>
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}"></p>
+      </div>
+      <div class="col-6">
+        <label for="longitude" class="form-label">Longitude</label>
+        <input th:field="*{longitude}" type="number" step="any" min="-180" max="180" class="form-control" required>
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}"></p>
+      </div>
+      <div class="col-12"><button class="btn btn-primary">Save details</button></div>
+    </div>
+  </form>
+
+  <th:block th:if="${hostel != null}">
+    <section id="rooms" class="panel mt-4">
+      <h2 class="h4">Room types</h2>
+      <div class="border-bottom pb-3 mb-3" th:each="room : ${hostel.rooms()}">
+        <form th:id="|room-form-${room.id()}|" th:action="@{/owner/hostels/{id}/rooms/{room}(id=${hostel.id()},room=${room.id()})}" method="post" class="row g-2">
+          <div class="col-4"><label class="form-label" th:for="|sharing-${room.id()}|">Beds per room</label>
+            <input th:id="|sharing-${room.id()}|" name="sharing" type="number" min="1" max="20" class="form-control" th:value="${room.sharing()}" required></div>
+          <div class="col-4"><label class="form-label" th:for="|rent-${room.id()}|">Rent a month (₹)</label>
+            <input th:id="|rent-${room.id()}|" name="monthlyRent" type="number" min="1" max="1000000" class="form-control" th:value="${room.monthlyRent()}" required></div>
+          <div class="col-4"><label class="form-label" th:for="|total-${room.id()}|">Total beds</label>
+            <input th:id="|total-${room.id()}|" name="totalBeds" type="number" min="1" max="10000" class="form-control" th:value="${room.totalBeds()}" required></div>
+        </form>
+        <div class="d-flex gap-2 mt-2">
+          <button class="btn btn-outline-primary btn-sm" th:attr="form=|room-form-${room.id()}|">Save room type</button>
+          <form th:action="@{/owner/hostels/{id}/rooms/{room}/delete(id=${hostel.id()},room=${room.id()})}" method="post"
+                onsubmit="return confirm('Delete this room type?')"><button class="btn btn-link btn-sm text-danger">Delete</button></form>
+        </div>
+      </div>
+      <h3 class="h6">Add a room type</h3>
+      <form th:action="@{/owner/hostels/{id}/rooms(id=${hostel.id()})}" method="post" class="row g-2 align-items-end">
+        <div class="col-6 col-md-3"><label for="new-sharing" class="form-label">Beds per room</label>
+          <input id="new-sharing" name="sharing" type="number" min="1" max="20" class="form-control" required></div>
+        <div class="col-6 col-md-3"><label for="new-rent" class="form-label">Rent a month (₹)</label>
+          <input id="new-rent" name="monthlyRent" type="number" min="1" max="1000000" class="form-control" required></div>
+        <div class="col-6 col-md-2"><label for="new-total" class="form-label">Total beds</label>
+          <input id="new-total" name="totalBeds" type="number" min="1" max="10000" class="form-control" required></div>
+        <div class="col-6 col-md-2"><label for="new-free" class="form-label">Free beds now</label>
+          <input id="new-free" name="availableBeds" type="number" min="0" max="10000" class="form-control" required></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">Add</button></div>
+      </form>
+    </section>
+
+    <section id="photos" class="panel mt-4">
+      <h2 class="h4">Photos</h2>
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3" th:each="photoId, n : ${hostel.photoIds()}">
+          <img class="photo" loading="lazy" th:src="@{/photos/{id}(id=${photoId})}" th:alt="|Photo ${n.count}|">
+          <form th:action="@{/owner/hostels/{id}/photos/{photo}/delete(id=${hostel.id()},photo=${photoId})}" method="post"
+                onsubmit="return confirm('Delete this photo?')">
+            <button class="btn btn-link btn-sm text-danger" th:attr="aria-label=|Delete photo ${n.count}|">Delete</button></form>
+        </div>
+      </div>
+      <form th:action="@{/owner/hostels/{id}/photos(id=${hostel.id()})}" method="post" enctype="multipart/form-data">
+        <label for="photo" class="form-label">Add a photo (JPEG, PNG or WebP)</label>
+        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="form-control" required>
+        <button class="btn btn-primary mt-2">Upload</button>
+      </form>
+    </section>
+  </th:block>
+  <script th:src="@{/webjars/leaflet/leaflet.js}"></script>
+  <script th:src="@{/map.js}"></script>
+</main>
+</html>

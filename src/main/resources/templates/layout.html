@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' | Basera'">Basera</title>
+  <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+  <link rel="stylesheet" th:href="@{/webjars/leaflet/leaflet.css}">
+  <link rel="stylesheet" th:href="@{/basera.css}">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="container d-flex justify-content-between align-items-center py-2" aria-label="Main">
+      <a class="brand" th:href="@{/}">Basera</a>
+      <a th:if="${loggedIn}" th:href="@{/account}">My account</a>
+      <span class="d-flex gap-3" th:unless="${loggedIn}">
+        <a th:href="@{/register(owner=true)}">List your hostel</a>
+        <a th:href="@{/login}">Log in</a>
+      </span>
+    </nav>
+  </header>
+  <main th:replace="${content}"></main>
+</body>
+</html>

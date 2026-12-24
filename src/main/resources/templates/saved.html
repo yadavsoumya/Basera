@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Saved hostels', ~{::main})}">
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center">
+    <h1 class="h2">Saved hostels</h1>
+    <form th:replace="~{messages :: logout}"></form>
+  </div>
+  <p th:if="${hostels.isEmpty()}">Nothing saved yet. Open a hostel and choose "Save hostel" to keep it here.</p>
+  <a class="btn btn-primary mb-4" th:href="@{/}">Find hostels</a>
+  <section class="room" th:each="hostel : ${hostels}">
+    <h2 class="h4 mb-1"><a th:href="@{/hostels/{id}(id=${hostel.id()})}" th:text="${hostel.name()}"></a></h2>
+    <p class="text-secondary mb-1" th:text="${hostel.address()}"></p>
+    <ul class="list-unstyled mb-0">
+      <li th:each="room : ${hostel.rooms()}">
+        <span th:text="${room.sharing() == 1} ? 'Single room:' : |${room.sharing()} beds per room:|"></span>
+        <strong th:text="${room.stale()} ? 'Call to confirm' : |${room.availableBeds()} of ${room.totalBeds()} free|"></strong>
+      </li>
+    </ul>
+  </section>
+</main>
+</html>

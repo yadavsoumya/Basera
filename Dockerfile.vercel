@@ -1,0 +1,14 @@
+FROM eclipse-temurin:17-jdk AS build
+WORKDIR /app
+COPY mvnw pom.xml ./
+COPY .mvn .mvn
+RUN sh mvnw -q dependency:go-offline
+COPY src src
+RUN sh mvnw -q package -DskipTests
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /app/target/basera-*.jar app.jar
+# Vercel sends traffic to port 80 unless PORT is set. The Java option trades peak speed for a faster start.
+ENV PORT=80 JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=70"
+CMD ["java", "-jar", "app.jar"]

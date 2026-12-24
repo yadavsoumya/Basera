@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="messages">
+  <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
+  <p class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></p>
+</th:block>
+<!-- One mark per bed. Hidden from screen readers, which already get the count as text. Too many marks would say nothing. -->
+<div th:fragment="chart(room)" class="chart" aria-hidden="true" th:if="${room.totalBeds() <= 80}">
+  <span class="bed" th:each="n : ${#numbers.sequence(1, room.totalBeds())}" th:classappend="${n <= room.availableBeds()} ? 'bed-free'"></span>
+</div>
+<form th:fragment="logout" th:action="@{/logout}" method="post"><button class="btn btn-link">Log out</button></form>
+</body>
+</html>

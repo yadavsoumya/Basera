@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(${hostel.name()}, ~{::main})}">
+<main class="container py-4">
+  <h1 class="display-5" th:text="${hostel.name()}"></h1>
+  <p class="lead mb-1" th:text="${hostel.address()}"></p>
+  <p th:switch="${hostel.gender().name()}">
+    <span th:case="'BOYS'">For boys</span><span th:case="'GIRLS'">For girls</span><span th:case="*">For boys and girls</span>
+  </p>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-primary btn-lg" th:href="|tel:${#strings.replace(hostel.phone(), ' ', '')}|" th:text="|Call ${hostel.phone()}|"></a>
+    <a class="btn btn-outline-primary btn-lg" target="_blank" rel="noopener"
+       th:href="|https://www.google.com/maps/dir/?api=1&amp;destination=${hostel.latitude()},${hostel.longitude()}|">Directions</a>
+    <a class="btn btn-outline-primary btn-lg" th:unless="${loggedIn}" th:href="@{/hostels/{id}/login(id=${hostel.id()})}">Log in to save</a>
+    <form th:if="${saved != null}" th:action="@{/hostels/{id}/save(id=${hostel.id()})}" method="post">
+      <button class="btn btn-outline-primary btn-lg" name="saved" th:value="${!saved}" th:text="${saved} ? 'Remove from saved' : 'Save hostel'"></button>
+    </form>
+  </div>
+
+  <h2 class="h4">Free beds</h2>
+  <div id="beds" th:data-url="@{/hostels/{id}/beds(id=${hostel.id()})}">
+    <div th:fragment="beds">
+      <p th:if="${hostel.rooms().isEmpty()}">The owner has not added any rooms yet. Call to ask.</p>
+      <section class="room" th:each="room : ${hostel.rooms()}" th:data-room="${room.id()}" th:data-free="${room.availableBeds()}">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+          <div>
+            <h3 class="h5 mb-0" th:text="${room.sharing() == 1} ? 'Single room' : |${room.sharing()} beds per room|"></h3>
+            <span th:text="|₹${#numbers.formatInteger(room.monthlyRent(), 1, 'COMMA')} a month|"></span>
+          </div>
+          <div class="text-sm-end" th:unless="${room.stale()}">
+            <span class="free-beds" th:text="|${room.availableBeds()} of ${room.totalBeds()} free|"></span><br>
+            <span class="text-secondary" th:text="|Confirmed ${room.age()}|"></span>
+          </div>
+          <div class="text-sm-end" th:if="${room.stale()}">
+            <span class="free-beds">Call to confirm</span><br>
+            <span class="text-secondary" th:text="|Last confirmed ${room.age()}|"></span>
+          </div>
+        </div>
+        <th:block th:unless="${room.stale()}"><div th:replace="~{messages :: chart(${room})}"></div></th:block>
+      </section>
+    </div>
+  </div>
+  <p id="beds-problem" class="alert alert-warning" role="status" hidden>Cannot refresh the bed counts right now. They may be out of date.</p>
+
+  <th:block th:unless="${#strings.isEmpty(hostel.amenities())}">
+    <h2 class="h4 mt-4">Amenities</h2>
+    <p th:text="${hostel.amenities()}"></p>
+  </th:block>
+
+  <th:block th:unless="${hostel.photoIds().isEmpty()}">
+    <h2 class="h4 mt-4">Photos</h2>
+    <div class="row g-3">
+      <div class="col-sm-6 col-lg-4" th:each="photoId, n : ${hostel.photoIds()}">
+        <img class="photo" loading="lazy" th:src="@{/photos/{id}(id=${photoId})}" th:alt="|${hostel.name()}, photo ${n.count}|">
+      </div>
+    </div>
+  </th:block>
+  <script th:src="@{/beds.js}"></script>
+</main>
+</html>

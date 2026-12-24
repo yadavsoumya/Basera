@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <g id="frame" fill="none" stroke="#16323a" stroke-width="7" stroke-linecap="round">
+      <path d="M4 34V152M196 62V152M196 62H172M4 40H26V112M172 62V112M4 116H196"/>
+    </g>
+    <g id="free">
+      <rect x="8" y="88" width="184" height="26" rx="6" fill="#fff"/>
+      <path d="M62 84H186a8 8 0 0 1 8 8V128H62Z" fill="#f5b82e"/>
+      <path d="M62 84H82V128H62Z" fill="#fff"/>
+      <rect x="12" y="68" width="48" height="22" rx="10" fill="#fff"/>
+      <use href="#frame"/>
+    </g>
+    <g id="taken">
+      <rect x="8" y="88" width="184" height="26" rx="6" fill="#c2d5d2"/>
+      <rect x="12" y="68" width="48" height="22" rx="10" fill="#e3efec"/>
+      <path d="M118 88V52a22 22 0 0 1 44 0V88Z" fill="#8f3d2f"/>
+      <path d="M126 88V68H154V88Z" fill="#74301f"/>
+      <use href="#frame"/>
+    </g>
+  </defs>
+  <rect width="1600" height="300" fill="#1b6a73"/>
+  <rect width="1600" height="7" fill="#16323a"/>
+  <rect y="238" width="1600" height="62" fill="#8f3d2f"/>
+  <g transform="translate(0 102)">
+    <use href="#taken" x="20"/><use href="#free" x="250"/><use href="#taken" x="480"/><use href="#free" x="710"/>
+    <use href="#free" x="940"/><use href="#taken" x="1170"/><use href="#free" x="1400"/>
+  </g>
+</svg>

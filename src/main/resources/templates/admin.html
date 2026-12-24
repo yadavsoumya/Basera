@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Approval queue', ~{::main})}">
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center">
+    <h1 class="h2">Waiting for approval</h1>
+    <form th:replace="~{messages :: logout}"></form>
+  </div>
+  <th:block th:replace="~{messages :: messages}"></th:block>
+  <p th:if="${hostels.isEmpty()}">Nothing is waiting.</p>
+  <section class="panel" th:each="hostel : ${hostels}">
+    <h2 class="h4" th:text="${hostel.name()}"></h2>
+    <p class="mb-1" th:text="|${hostel.address()} (${hostel.gender().label})|"></p>
+    <p class="mb-1">Call before approving: <a th:href="|tel:${#strings.replace(hostel.phone(), ' ', '')}|" th:text="${hostel.phone()}"></a></p>
+    <p class="mb-1"><a target="_blank" rel="noopener" th:href="|https://www.google.com/maps/search/?api=1&amp;query=${hostel.latitude()},${hostel.longitude()}|">Check the map pin</a></p>
+    <p th:text="${hostel.amenities()}"></p>
+    <ul th:unless="${hostel.rooms().isEmpty()}">
+      <li th:each="room : ${hostel.rooms()}" th:text="|${room.sharing()} per room, ₹${room.monthlyRent()} a month, ${room.availableBeds()} of ${room.totalBeds()} free|"></li>
+    </ul>
+    <div class="row g-3 mb-3" th:unless="${hostel.photoIds().isEmpty()}">
+      <div class="col-6 col-md-3" th:each="photoId, n : ${hostel.photoIds()}">
+        <img class="photo" loading="lazy" th:src="@{/photos/{id}(id=${photoId})}" th:alt="|${hostel.name()}, photo ${n.count}|">
+      </div>
+    </div>
+    <form th:action="@{/admin/hostels/{id}(id=${hostel.id()})}" method="post" class="d-flex gap-2">
+      <input type="hidden" name="version" th:value="${hostel.version()}">
+      <button name="approve" value="true" class="btn btn-primary" th:attr="aria-label=|Approve ${hostel.name()}|">Approve</button>
+      <button name="approve" value="false" class="btn btn-outline-danger" th:attr="aria-label=|Reject ${hostel.name()}|">Reject</button>
+    </form>
+  </section>
+</main>
+</html>

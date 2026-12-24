@@ -1,0 +1,293 @@
+/* A hostel room: pale walls, a painted lower band, a red-oxide floor and marigold blankets on the free beds. */
+@font-face {
+	font-family: "Anek Latin";
+	font-weight: 100 800;
+	font-display: swap;
+	src: url("fonts/anek-latin.woff2") format("woff2");
+}
+
+/* Mainly for the rupee sign. */
+@font-face {
+	font-family: "Anek Latin";
+	font-weight: 100 800;
+	font-display: swap;
+	src: url("fonts/anek-latin-ext.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+}
+
+:root {
+	--ink: #16323a;
+	--ink-soft: #48636a;
+	--paint: #1b6a73;
+	--paint-dark: #124c53;
+	--wall: #e3efec;
+	--rule: #c2d5d2;
+	--blanket: #f5b82e;
+	--floor: #8f3d2f;
+
+	--bs-body-font-family: "Anek Latin", system-ui, sans-serif;
+	--bs-body-font-size: 1.0625rem;
+	--bs-body-color: var(--ink);
+	--bs-heading-color: var(--ink);
+	--bs-border-color: var(--rule);
+	--bs-link-color-rgb: 27, 106, 115;
+	--bs-link-hover-color-rgb: 18, 76, 83;
+	--bs-secondary-color: var(--ink-soft);
+	--bs-secondary-rgb: 72, 99, 106;
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+}
+
+h1, h2, h3, .h2, .h4, .h5, .display-5 {
+	font-weight: 650;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+
+:focus-visible {
+	outline: 3px solid var(--ink);
+	outline-offset: 2px;
+}
+
+.site-header {
+	background: var(--wall);
+	border-bottom: 6px solid var(--paint);
+}
+
+.brand {
+	color: var(--ink);
+	font-size: 1.6rem;
+	font-weight: 750;
+	letter-spacing: -0.02em;
+	text-decoration: none;
+}
+
+.form-control, .form-select {
+	border-color: #78928f;
+	border-radius: 4px;
+}
+
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+	border-color: var(--paint);
+	box-shadow: 0 0 0 3px rgb(27 106 115 / 30%);
+}
+
+.form-check-input {
+	border-color: #78928f;
+}
+
+.form-check-input:checked {
+	background-color: var(--paint);
+	border-color: var(--paint);
+}
+
+.btn {
+	--bs-btn-border-radius: 4px;
+	--bs-btn-font-weight: 600;
+}
+
+.btn-primary {
+	--bs-btn-bg: var(--paint);
+	--bs-btn-border-color: var(--paint);
+	--bs-btn-hover-bg: var(--paint-dark);
+	--bs-btn-hover-border-color: var(--paint-dark);
+	--bs-btn-active-bg: var(--paint-dark);
+	--bs-btn-active-border-color: var(--paint-dark);
+	--bs-btn-disabled-bg: var(--paint);
+	--bs-btn-disabled-border-color: var(--paint);
+}
+
+.btn-outline-primary {
+	--bs-btn-color: var(--paint);
+	--bs-btn-border-color: var(--paint);
+	--bs-btn-hover-bg: var(--paint);
+	--bs-btn-hover-border-color: var(--paint);
+	--bs-btn-active-bg: var(--paint);
+	--bs-btn-active-border-color: var(--paint);
+	--bs-btn-disabled-color: var(--ink-soft);
+	--bs-btn-disabled-border-color: var(--rule);
+}
+
+.btn-link {
+	--bs-btn-color: var(--paint);
+	--bs-btn-hover-color: var(--paint-dark);
+	--bs-btn-active-color: var(--paint-dark);
+}
+
+/* Home page */
+.home {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	background: var(--wall);
+}
+
+.home h1 {
+	font-size: clamp(2.6rem, 7vw, 4.75rem);
+	line-height: 0.98;
+	letter-spacing: -0.03em;
+}
+
+.room-scene {
+	display: block;
+	object-fit: cover;
+	object-position: bottom;
+	width: 100%;
+	height: clamp(10rem, 24vw, 17rem);
+	margin-top: auto;
+}
+
+/* Search */
+.filters {
+	background: var(--wall);
+	border-radius: 4px;
+}
+
+.filters summary {
+	color: var(--paint);
+	font-weight: 600;
+}
+
+.result {
+	display: grid;
+	grid-template-columns: 5.5rem 1fr;
+	gap: 1rem;
+	padding: 1.1rem 0;
+	border-top: 1px solid var(--rule);
+}
+
+.result:last-child {
+	border-bottom: 1px solid var(--rule);
+}
+
+.tag {
+	align-self: start;
+	padding: 0.55rem 0.3rem 0.4rem;
+	border: 2px solid var(--blanket);
+	border-radius: 4px;
+	background: var(--blanket);
+	font-weight: 600;
+	line-height: 1.1;
+	text-align: center;
+}
+
+.tag strong {
+	display: block;
+	font-size: 2.1rem;
+	font-weight: 750;
+	line-height: 1;
+}
+
+.tag-none {
+	border-color: var(--rule);
+	background: none;
+	color: var(--ink-soft);
+}
+
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.map {
+	height: 24rem;
+	border-radius: 4px;
+	z-index: 0;
+}
+
+@media (min-width: 992px) {
+	.map-results {
+		position: sticky;
+		top: 1rem;
+		height: calc(100vh - 2rem);
+	}
+}
+
+/* Bed chart, read like the seat chart on a bus or train. */
+.chart {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	max-width: 34rem;
+}
+
+.bed {
+	width: 1.15rem;
+	height: 1.8rem;
+	border: 1.5px solid #78928f;
+	border-radius: 3px;
+}
+
+.bed-free {
+	border-color: var(--ink);
+	/* A white pillow above a marigold blanket. */
+	background: linear-gradient(#fff 32%, var(--ink) 32% 37%, var(--blanket) 37%);
+}
+
+.room {
+	padding: 1.25rem 0;
+	border-top: 1px solid var(--rule);
+}
+
+.free-beds {
+	font-size: 1.35rem;
+	font-weight: 700;
+}
+
+@keyframes count-changed {
+	from { background: var(--blanket); }
+}
+
+.changed {
+	animation: count-changed 2.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.changed {
+		animation: none;
+	}
+}
+
+.photo {
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	border-radius: 4px;
+	object-fit: cover;
+}
+
+/* Owner and admin */
+.panel {
+	margin-bottom: 1.5rem;
+	padding: 1.25rem;
+	border: 1px solid var(--rule);
+	border-top: 6px solid var(--paint);
+}
+
+/* Large enough for a thumb. */
+.bed-button {
+	width: 4rem;
+	height: 4rem;
+	font-size: 2rem;
+	line-height: 1;
+}
+
+.bed-count {
+	min-width: 4.5rem;
+	font-size: 3rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: 750;
+	line-height: 1;
+	text-align: center;
+}
+
+.narrow {
+	max-width: 28rem;
+}

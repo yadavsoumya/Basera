@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Log in', ~{::main})}">
+<main class="container narrow py-5">
+  <h1 class="h2">Log in</h1>
+  <p class="alert alert-danger" role="alert" th:if="${param.error}">Wrong email or password.</p>
+  <p class="alert alert-danger" role="alert" th:if="${param.limited}">Too many attempts. Try again in 15 minutes.</p>
+  <p class="alert alert-success" role="status" th:if="${param.registered}">Account created. You can log in now.</p>
+  <p class="alert alert-success" role="status" th:if="${param.reset}">Password changed. Log in with the new one.</p>
+  <form th:action="@{/login}" method="post">
+    <label for="username" class="form-label">Email</label>
+    <input id="username" name="username" type="email" class="form-control" autocomplete="username" required>
+    <label for="password" class="form-label mt-3">Password</label>
+    <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+    <button class="btn btn-primary w-100 my-3">Log in</button>
+  </form>
+  <p><a th:href="@{/forgot-password}">Forgot password?</a></p>
+  <p>New here? <a th:href="@{/register}">Create an account</a></p>
+</main>
+</html>

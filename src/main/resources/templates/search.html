@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Hostels near you', ~{::main})}">
+<main class="container py-4">
+  <h1 class="h2" th:text="${place == null} ? 'Find hostels' : |Hostels near ${place}|"></h1>
+
+  <form th:action="@{/search}" method="get" class="filters p-3 my-3">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-6">
+        <label for="collegeId" class="form-label">Near</label>
+        <select id="collegeId" name="collegeId" class="form-select">
+          <option value="" th:text="${form.lat() != null} ? 'My location' : 'Choose a college'"></option>
+          <option th:each="college : ${colleges}" th:value="${college.id}" th:selected="${college.id == form.collegeId()}"
+                  th:text="|${college.name}, ${college.city}|"></option>
+        </select>
+        <input type="hidden" name="lat" th:value="${form.lat()}" th:if="${form.lat() != null}">
+        <input type="hidden" name="lng" th:value="${form.lng()}" th:if="${form.lng() != null}">
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="km" class="form-label">Within</label>
+        <select id="km" name="km" class="form-select">
+          <option th:each="n : ${ {1, 3, 5, 10, 20} }" th:value="${n}" th:text="|${n} km|" th:selected="${n == form.km()}"></option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <button class="btn btn-primary w-100">Search</button>
+      </div>
+      <details class="col-12" th:open="${form.maxRent() != null or form.gender() != null or form.sharing() != null or form.freeOnly() != null}">
+        <summary>Rent, room and availability</summary>
+        <div class="row g-3 align-items-end mt-0">
+          <div class="col-6 col-md-3">
+            <label for="maxRent" class="form-label">Rent up to (₹)</label>
+            <input id="maxRent" name="maxRent" type="number" min="1" step="1" class="form-control" th:value="${form.maxRent()}">
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="gender" class="form-label">For</label>
+            <select id="gender" name="gender" class="form-select">
+              <option value="">Anyone</option>
+              <option th:each="g : ${genders}" th:value="${g}" th:text="${g.label}" th:selected="${g == form.gender()}"></option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="sharing" class="form-label">Beds per room</label>
+            <input id="sharing" name="sharing" type="number" min="1" max="20" class="form-control" th:value="${form.sharing()}">
+          </div>
+          <div class="col-6 col-md-3 pb-2">
+            <div class="form-check">
+              <input id="freeOnly" name="freeOnly" type="checkbox" value="true" class="form-check-input" th:checked="${form.freeOnly()}">
+              <label for="freeOnly" class="form-check-label">Has free beds</label>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </form>
+
+  <p class="alert alert-danger" role="alert" th:if="${invalid}">Check the filters. One of the values is not valid.</p>
+
+  <div class="row g-4" th:if="${place != null}">
+    <div class="col-lg-6 order-2">
+      <div id="results-map" class="map map-results" role="region" aria-label="Map of results" th:data-lat="${latitude}" th:data-lng="${longitude}"
+           th:data-place="${place}" th:data-tiles="${mapTiles}"></div>
+    </div>
+    <div class="col-lg-6">
+      <p th:if="${results.isEmpty()}">No hostels match. Try a longer distance or fewer filters.</p>
+      <p th:if="${results.size() == limit}" th:text="|Showing the nearest ${limit}. Use the filters to narrow the list.|"></p>
+      <ul class="list-unstyled mb-0">
+        <li class="result" th:each="hostel : ${results}" th:data-hostel="@{/hostels/{id}(id=${hostel.id()})}"
+            th:data-name="${hostel.name()}" th:data-lat="${hostel.latitude()}" th:data-lng="${hostel.longitude()}">
+          <div class="tag" th:if="${hostel.freeBeds() != null}" th:classappend="${hostel.freeBeds() == 0} ? 'tag-none'">
+            <strong th:text="${hostel.freeBeds()}"></strong> <span th:text="${hostel.freeBeds() == 1} ? 'bed free' : 'beds free'"></span>
+          </div>
+          <div class="tag tag-none" th:if="${hostel.freeBeds() == null}">Call to confirm beds</div>
+          <div>
+            <h2 class="h4 mb-1"><a th:href="@{/hostels/{id}(id=${hostel.id()})}" th:text="${hostel.name()}"></a></h2>
+            <p class="text-secondary mb-1" th:text="${hostel.address()}"></p>
+            <ul class="facts">
+              <li th:text="|₹${#numbers.formatInteger(hostel.minRent(), 1, 'COMMA')} a month and up|"></li>
+              <li th:text="${hostel.gender().label}"></li>
+              <li th:text="|${#numbers.formatDecimal(hostel.distanceMetres() / 1000, 1, 1)} km away|"></li>
+            </ul>
+            <p class="text-secondary small mb-0 mt-1" th:if="${hostel.age() != null}" th:text="|Beds confirmed ${hostel.age()}|"></p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <script th:src="@{/webjars/leaflet/leaflet.js}"></script>
+  <script th:src="@{/map.js}"></script>
+</main>
+</html>

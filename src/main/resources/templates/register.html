@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Create an account', ~{::main})}">
+<main class="container narrow py-5">
+  <h1 class="h2">Create an account</h1>
+  <form th:action="@{/register}" th:object="${form}" method="post">
+    <p class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}"></p>
+    <fieldset class="mb-3">
+      <legend class="fs-6">Who is this account for?</legend>
+      <div class="form-check">
+        <input id="student" name="owner" type="radio" value="false" class="form-check-input" th:checked="${form?.owner() != true}">
+        <label for="student" class="form-check-label">I am a student. Save hostels and check their free beds.</label>
+      </div>
+      <div class="form-check">
+        <input id="owner" name="owner" type="radio" value="true" class="form-check-input" th:checked="${form?.owner() == true}">
+        <label for="owner" class="form-check-label">I own a hostel. List it and update its free beds.</label>
+      </div>
+    </fieldset>
+    <label for="email" class="form-label">Email</label>
+    <input th:field="*{email}" type="email" class="form-control" autocomplete="username" maxlength="254" required>
+    <p class="text-danger" role="alert" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+    <label for="password" class="form-label mt-3">Password (at least 8 characters)</label>
+    <input id="password" name="password" type="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="72" required>
+    <p class="text-danger" role="alert" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+    <button class="btn btn-primary w-100 my-3">Create account</button>
+  </form>
+  <p>Already have an account? <a th:href="@{/login}">Log in</a></p>
+</main>
+</html>
