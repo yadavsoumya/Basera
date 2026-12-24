@@ -25,7 +25,7 @@ class SampleData implements ApplicationRunner {
 
 	@Override
 	public void run(ApplicationArguments args) {
-		if (jdbc.sql("select count(*) from colleges").query(Long.class).single() == 0) {
+		if (jdbc.sql("select count(*) from hostels").query(Long.class).single() == 0) {
 			new ResourceDatabasePopulator(new ClassPathResource("db/sample-data.sql")).execute(dataSource);
 		}
 	}

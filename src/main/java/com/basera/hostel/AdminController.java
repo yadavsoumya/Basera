@@ -27,10 +27,10 @@ class AdminController {
 	String decide(@PathVariable Long id, @RequestParam int version, @RequestParam boolean approve,
 			RedirectAttributes flash) {
 		if (hostels.decide(id, version, approve)) {
-			flash.addFlashAttribute("message", approve ? "Hostel approved. It is now public." : "Hostel rejected.");
+			flash.addFlashAttribute("message", approve ? "Approved. It is now public." : "Rejected.");
 		}
 		else {
-			flash.addFlashAttribute("error", "That hostel changed after you opened this page. Check it again.");
+			flash.addFlashAttribute("error", "That place changed after you opened this page. Check it again.");
 		}
 		return "redirect:/admin";
 	}

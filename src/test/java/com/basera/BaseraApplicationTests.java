@@ -61,14 +61,11 @@ class BaseraApplicationTests {
 
 	long owner;
 
-	long college;
-
 	@BeforeEach
 	void setUp() {
 		data = new TestData(jdbc);
 		data.clean();
 		owner = data.user("owner", "OWNER", "!");
-		college = data.college();
 	}
 
 	@AfterEach
@@ -89,10 +86,31 @@ class BaseraApplicationTests {
 		assertThat(search("&km=5")).contains("TooFar");
 		assertThat(search("&gender=GIRLS")).contains("First").doesNotContain("Second");
 		assertThat(search("&maxRent=8500")).contains("Second").doesNotContain("First");
-		assertThat(search("&sharing=3")).contains("No hostels match");
+		assertThat(search("&sharing=3")).contains("No places on Basera match").doesNotContain("More places on the map");
+		assertThat(search("")).contains("More places on the map");
 		mvc.perform(get("/search?lat=-45&lng=-130")).andExpect(content().string(containsString("First")));
 		mvc.perform(get("/search?lat=500&lng=0")).andExpect(content().string(containsString("Check the filters")));
-		mvc.perform(get("/search?collegeId=x")).andExpect(redirectedUrl("/"));
+		mvc.perform(get("/search?lat=x")).andExpect(redirectedUrl("/"));
+		mvc.perform(get("/search")).andExpect(redirectedUrl("/"));
+	}
+
+	@Test
+	void visitorsChooseHostelHotelOrFlat() throws Exception {
+		data.room(data.hostel(owner, "Plain", "BOYS", 0, "APPROVED"), 2, 8000, 10, 1, 1);
+		mvc.perform(asOwner(details(post("/owner/hostels/new"), "Grand", "1 Sea Road")));
+		long hotel = jdbc.sql("update hostels set status = 'APPROVED' where name = 'Grand' returning id").query(Long.class).single();
+		data.room(hotel, 2, 1500, 10, 1, 1);
+
+		assertThat(search("&km=5&maxRent=&gender=&sharing=&freeOnly=")).contains("Plain", "8,000 a month", "Grand", "1,500 a night",
+				"data-color=\"#d0342c\"", "data-color=\"#1f66c1\"");
+		assertThat(search("&type=HOTEL")).contains("Hotels nearby", "Grand").doesNotContain("Plain");
+		assertThat(search("&type=HOSTEL")).contains("Plain").doesNotContain("Grand");
+		assertThat(search("&type=FLAT")).contains("No flats on Basera match");
+
+		// What was approved as a hotel must not turn into a flat unseen.
+		mvc.perform(asOwner(post("/owner/hostels/" + hotel).param("name", "Grand").param("address", "1 Sea Road").param("type", "FLAT")
+			.param("gender", "BOYS").param("phone", "+91 98765 43210").param("latitude", "-45").param("longitude", "-130")));
+		mvc.perform(get("/hostels/" + hotel)).andExpect(status().isNotFound());
 	}
 
 	@Test
@@ -246,6 +264,63 @@ class BaseraApplicationTests {
 	}
 
 	@Test
+	void bookingNeedsAnAccountAndTakesOneBed() throws Exception {
+		long hostel = data.hostel(owner, "Booked", "BOYS", 0, "APPROVED");
+		long room = data.room(hostel, 2, 8000, 10, 1, 1);
+		long hidden = data.hostel(owner, "Hidden", "BOYS", 0, "PENDING");
+		long hiddenRoom = data.room(hidden, 2, 8000, 10, 5, 1);
+		RequestPostProcessor student = user(String.valueOf(data.user("student", "STUDENT", "!"))).roles("STUDENT");
+		RequestPostProcessor second = user(String.valueOf(data.user("second", "STUDENT", "!"))).roles("STUDENT");
+		RequestPostProcessor other = user(String.valueOf(data.user("other", "OWNER", "!"))).roles("OWNER");
+		String url = "/hostels/" + hostel + "/rooms/" + room + "/book";
+
+		mvc.perform(get("/hostels/" + hostel)).andExpect(content().string(containsString("Book a bed")));
+		mvc.perform(asOwner(get("/hostels/" + hostel))).andExpect(content().string(not(containsString("Book a bed"))));
+		mvc.perform(get(url)).andExpect(redirectedUrl("/login"));
+		mvc.perform(book(url)).andExpect(redirectedUrl("/login"));
+		mvc.perform(asOwner(book(url))).andExpect(status().isForbidden());
+		mvc.perform(book("/hostels/" + hidden + "/rooms/" + hiddenRoom + "/book").with(student)).andExpect(status().isNotFound());
+		mvc.perform(book("/hostels/" + hostel + "/rooms/" + hiddenRoom + "/book").with(student)).andExpect(status().isNotFound());
+		mvc.perform(post(url).param("name", " ").param("phone", "x").with(student).with(csrf()))
+			.andExpect(content().string(containsString("Enter your name")));
+
+		mvc.perform(book(url).with(student)).andExpect(flash().attributeExists("message"));
+		mvc.perform(book(url).with(student)).andExpect(flash().attributeExists("error"));
+		mvc.perform(book(url).with(second)).andExpect(flash().attributeExists("message"));
+		assertThat(free(room)).isEqualTo(1);
+		long first = booking("student");
+		long last = booking("second");
+
+		mvc.perform(post("/bookings/" + first + "/cancel").with(second).with(csrf()));
+		mvc.perform(get("/owner").with(other)).andExpect(content().string(not(containsString("Ravi"))));
+		mvc.perform(decideBooking(first).with(other)).andExpect(flash().attributeExists("error"));
+		mvc.perform(asOwner(get("/owner"))).andExpect(content().string(containsString("Ravi")));
+		mvc.perform(asOwner(decideBooking(first))).andExpect(flash().attributeExists("message"));
+		mvc.perform(asOwner(decideBooking(first))).andExpect(flash().attributeExists("error"));
+		assertThat(free(room)).isZero();
+		mvc.perform(asOwner(decideBooking(last))).andExpect(flash().attributeExists("error"));
+		assertThat(free(room)).isZero();
+
+		mvc.perform(get("/saved").with(student)).andExpect(content().string(containsString("Accepted.")));
+		mvc.perform(get("/saved").with(second)).andExpect(content().string(containsString("Waiting for the owner")));
+		mvc.perform(get("/hostels/" + hostel)).andExpect(content().string(not(containsString("Book a bed"))));
+		mvc.perform(get(url).with(student)).andExpect(redirectedUrl("/hostels/" + hostel));
+		mvc.perform(post("/bookings/" + last + "/cancel").with(second).with(csrf()));
+		mvc.perform(get("/saved").with(second)).andExpect(content().string(containsString("No bookings yet")));
+	}
+
+	@Test
+	void aStudentCanHaveFiveOpenRequests() throws Exception {
+		long hostel = data.hostel(owner, "Many", "BOYS", 0, "APPROVED");
+		RequestPostProcessor student = user(String.valueOf(data.user("student", "STUDENT", "!"))).roles("STUDENT");
+		for (int i = 1; i <= 6; i++) {
+			long room = data.room(hostel, i, 8000, 10, 5, 1);
+			mvc.perform(book("/hostels/" + hostel + "/rooms/" + room + "/book").with(student))
+				.andExpect(flash().attributeExists(i <= 5 ? "message" : "error"));
+		}
+	}
+
+	@Test
 	void resetLinkWorksOnce() throws Exception {
 		data.user("busy", "OWNER", encoder.encode("right password"));
 		mvc.perform(login("right password")).andExpect(redirectedUrl("/account"));
@@ -306,8 +381,10 @@ class BaseraApplicationTests {
 		long hostel = data.hostel(owner, "Page", "BOYS", 0, "REJECTED");
 		data.room(hostel, 1, 8000, 10, 5, 60);
 		photo(hostel);
+		mvc.perform(get("/").header("x-vercel-ip-latitude", "20.27").header("x-vercel-ip-longitude", "85.84"))
+			.andExpect(content().string(containsString("/search?lat=20.27&amp;lng=85.84&amp;km=20")));
 		for (String url : new String[] { "/", "/login", "/register", "/forgot-password", "/webjars/bootstrap/css/bootstrap.min.css",
-				"/webjars/leaflet/leaflet.js", "/map.js", "/beds.js", "/basera.css" }) {
+				"/webjars/leaflet/leaflet.js", "/map.js", "/beds.js", "/basera.css", "/room.svg" }) {
 			mvc.perform(get(url)).andExpect(status().isOk());
 		}
 		for (String url : new String[] { "/owner", "/owner/hostels/new", "/owner/hostels/" + hostel }) {
@@ -318,7 +395,7 @@ class BaseraApplicationTests {
 	}
 
 	private String search(String filters) throws Exception {
-		return mvc.perform(get("/search?collegeId=" + college + filters))
+		return mvc.perform(get("/search?lat=" + TestData.LAT + "&lng=" + TestData.LNG + filters))
 			.andExpect(status().isOk())
 			.andReturn()
 			.getResponse()
@@ -336,6 +413,21 @@ class BaseraApplicationTests {
 
 	private int free(long room) {
 		return jdbc.sql("select available_beds from room_types where id = " + room).query(Integer.class).single();
+	}
+
+	private long booking(String student) {
+		return jdbc.sql("select b.id from bookings b join users u on u.id = b.user_id where u.email = :email")
+			.param("email", student + "@basera.test")
+			.query(Long.class)
+			.single();
+	}
+
+	private static MockHttpServletRequestBuilder book(String url) {
+		return post(url).param("name", "Ravi").param("phone", "98765 43210").with(csrf());
+	}
+
+	private static MockHttpServletRequestBuilder decideBooking(long id) {
+		return post("/owner/bookings/" + id).param("accept", "true").with(csrf());
 	}
 
 	private int sessionsOfBusy() {
@@ -356,6 +448,7 @@ class BaseraApplicationTests {
 	private static MockHttpServletRequestBuilder details(MockHttpServletRequestBuilder request, String name, String address) {
 		return request.param("name", name)
 			.param("address", address)
+			.param("type", "HOTEL")
 			.param("gender", "BOYS")
 			.param("phone", "+91 98765 43210")
 			.param("latitude", "-45")

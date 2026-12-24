@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Book a bed', ~{::main})}">
+<main class="container narrow py-5">
+  <h1 class="h2">Book a bed</h1>
+  <p class="mb-1"><strong th:text="${hostel.name()}"></strong></p>
+  <p th:text="|${room.sharing() == 1 ? 'Single room' : room.sharing() + ' beds per room'}, ₹${#numbers.formatInteger(room.monthlyRent(), 1, 'COMMA')} ${hostel.type().per}|"></p>
+  <p>The owner sees your name and phone number and accepts or declines your request. You pay nothing here.</p>
+  <p th:if="${hostel.type().name() == 'HOTEL'}">Agree your dates with the hotel by phone.</p>
+  <form method="post" th:object="${form}" th:action="@{/hostels/{id}/rooms/{room}/book(id=${hostel.id()},room=${room.id()})}">
+    <label for="name" class="form-label">Your name</label>
+    <input th:field="*{name}" class="form-control" autocomplete="name" maxlength="100" required>
+    <p class="text-danger" role="alert" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+    <label for="phone" class="form-label mt-3">Your phone number</label>
+    <input th:field="*{phone}" type="tel" class="form-control" autocomplete="tel" maxlength="20" required>
+    <p class="text-danger" role="alert" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></p>
+    <button class="btn btn-primary w-100 my-3">Send booking request</button>
+  </form>
+  <p><a th:href="@{/hostels/{id}(id=${hostel.id()})}">Back to the place</a></p>
+</main>
+</html>

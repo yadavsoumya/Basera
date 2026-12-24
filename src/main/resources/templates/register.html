@@ -8,11 +8,11 @@
       <legend class="fs-6">Who is this account for?</legend>
       <div class="form-check">
         <input id="student" name="owner" type="radio" value="false" class="form-check-input" th:checked="${form?.owner() != true}">
-        <label for="student" class="form-check-label">I am a student. Save hostels and check their free beds.</label>
+        <label for="student" class="form-check-label">I am looking for a place. Book beds and save places.</label>
       </div>
       <div class="form-check">
         <input id="owner" name="owner" type="radio" value="true" class="form-check-input" th:checked="${form?.owner() == true}">
-        <label for="owner" class="form-check-label">I own a hostel. List it and update its free beds.</label>
+        <label for="owner" class="form-check-label">I own a hostel, hotel or flat. List it and update its free beds.</label>
       </div>
     </fieldset>
     <label for="email" class="form-label">Email</label>
@@ -24,5 +24,6 @@
     <button class="btn btn-primary w-100 my-3">Create account</button>
   </form>
   <p>Already have an account? <a th:href="@{/login}">Log in</a></p>
+  <a class="btn btn-outline-primary w-100" th:href="@{/}">Visit without login</a>
 </main>
 </html>

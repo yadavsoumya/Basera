@@ -1,15 +1,23 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Hostel details', ~{::main})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Place details', ~{::main})}">
 <main class="container py-4">
-  <p><a th:href="@{/owner}">Back to my hostels</a></p>
-  <h1 class="h2" th:text="${hostel == null} ? 'Add a hostel' : ${hostel.name()}"></h1>
+  <p><a th:href="@{/owner}">Back to my places</a></p>
+  <h1 class="h2" th:text="${hostel == null} ? 'Add a place' : ${hostel.name()}"></h1>
   <th:block th:replace="~{messages :: messages}"></th:block>
 
   <form th:action="${hostel == null} ? @{/owner/hostels/new} : @{/owner/hostels/{id}(id=${hostel.id()})}" th:object="${form}" method="post" class="panel">
-    <p th:if="${hostel != null and hostel.status().name() == 'APPROVED'}">Changing the name, address or map pin sends the hostel for approval again.</p>
+    <p th:if="${hostel != null and hostel.status().name() == 'APPROVED'}">Changing the type, name, address or map pin sends it for approval again.</p>
     <div class="row g-3">
+      <div class="col-12">
+        <label for="type" class="form-label">Type of place</label>
+        <select id="type" name="type" class="form-select" required>
+          <option value="">Choose</option>
+          <option th:each="t : ${types}" th:value="${t}" th:text="|${t.label}, priced ${t.per}|" th:selected="${t == form?.type()}"></option>
+        </select>
+        <p class="text-danger" role="alert" th:if="${#fields.hasErrors('type')}" th:errors="*{type}"></p>
+      </div>
       <div class="col-md-6">
-        <label for="name" class="form-label">Hostel name</label>
+        <label for="name" class="form-label">Name</label>
         <input th:field="*{name}" class="form-control" maxlength="150" required>
         <p class="text-danger" role="alert" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
       </div>
@@ -38,8 +46,8 @@
       </div>
       <div class="col-12">
         <p class="mb-2">Location: tap the map to place the pin, then drag it to the entrance.</p>
-        <div id="pin-map" class="map" role="region" aria-label="Map for placing the hostel pin" th:data-tiles="${mapTiles}"></div>
-        <button type="button" id="locate" class="btn btn-outline-primary mt-2">I am at the hostel now</button>
+        <div id="pin-map" class="map" role="region" aria-label="Map for placing the pin" th:data-tiles="${mapTiles}"></div>
+        <button type="button" id="locate" class="btn btn-outline-primary mt-2">I am there now</button>
         <p id="location-message" role="status" class="mb-0 mt-2"></p>
       </div>
       <div class="col-6">
@@ -63,7 +71,7 @@
         <form th:id="|room-form-${room.id()}|" th:action="@{/owner/hostels/{id}/rooms/{room}(id=${hostel.id()},room=${room.id()})}" method="post" class="row g-2">
           <div class="col-4"><label class="form-label" th:for="|sharing-${room.id()}|">Beds per room</label>
             <input th:id="|sharing-${room.id()}|" name="sharing" type="number" min="1" max="20" class="form-control" th:value="${room.sharing()}" required></div>
-          <div class="col-4"><label class="form-label" th:for="|rent-${room.id()}|">Rent a month (₹)</label>
+          <div class="col-4"><label class="form-label" th:for="|rent-${room.id()}|" th:text="|Price ${hostel.type().per} (₹)|"></label>
             <input th:id="|rent-${room.id()}|" name="monthlyRent" type="number" min="1" max="1000000" class="form-control" th:value="${room.monthlyRent()}" required></div>
           <div class="col-4"><label class="form-label" th:for="|total-${room.id()}|">Total beds</label>
             <input th:id="|total-${room.id()}|" name="totalBeds" type="number" min="1" max="10000" class="form-control" th:value="${room.totalBeds()}" required></div>
@@ -78,7 +86,7 @@
       <form th:action="@{/owner/hostels/{id}/rooms(id=${hostel.id()})}" method="post" class="row g-2 align-items-end">
         <div class="col-6 col-md-3"><label for="new-sharing" class="form-label">Beds per room</label>
           <input id="new-sharing" name="sharing" type="number" min="1" max="20" class="form-control" required></div>
-        <div class="col-6 col-md-3"><label for="new-rent" class="form-label">Rent a month (₹)</label>
+        <div class="col-6 col-md-3"><label for="new-rent" class="form-label" th:text="|Price ${hostel.type().per} (₹)|"></label>
           <input id="new-rent" name="monthlyRent" type="number" min="1" max="1000000" class="form-control" required></div>
         <div class="col-6 col-md-2"><label for="new-total" class="form-label">Total beds</label>
           <input id="new-total" name="totalBeds" type="number" min="1" max="10000" class="form-control" required></div>

@@ -1,17 +1,30 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('My hostels', ~{::main})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('My places', ~{::main})}">
 <main class="container py-4">
   <div class="d-flex justify-content-between align-items-center">
-    <h1 class="h2">My hostels</h1>
+    <h1 class="h2">My places</h1>
     <form th:replace="~{messages :: logout}"></form>
   </div>
   <th:block th:replace="~{messages :: messages}"></th:block>
-  <p th:if="${hostels.isEmpty()}">You have not added a hostel yet.</p>
-  <a class="btn btn-primary mb-4" th:href="@{/owner/hostels/new}">Add a hostel</a>
+  <section class="panel" th:unless="${bookings.isEmpty()}">
+    <h2 class="h4">Booking requests</h2>
+    <div class="room" th:each="booking : ${bookings}">
+      <h3 class="h5 mb-1" th:text="${booking.name()}"></h3>
+      <p class="mb-1"><a th:href="|tel:${#strings.replace(booking.phone(), ' ', '')}|" th:text="|Call ${booking.phone()}|"></a></p>
+      <p class="mb-2" th:text="|${booking.hostelName()}, ${booking.sharing() == 1 ? 'single room' : booking.sharing() + ' beds per room'}, asked ${booking.age()}|"></p>
+      <p class="mb-0" th:if="${booking.status() == 'ACCEPTED'}"><strong>Accepted</strong></p>
+      <form th:if="${booking.status() == 'PENDING'}" th:action="@{/owner/bookings/{id}(id=${booking.id()})}" method="post" class="d-flex gap-2">
+        <button name="accept" value="true" class="btn btn-primary" th:attr="aria-label=|Accept ${booking.name()}|">Accept</button>
+        <button name="accept" value="false" class="btn btn-outline-danger" th:attr="aria-label=|Decline ${booking.name()}|">Decline</button>
+      </form>
+    </div>
+  </section>
+  <p th:if="${hostels.isEmpty()}">You have not added a place yet.</p>
+  <a class="btn btn-primary mb-4" th:href="@{/owner/hostels/new}">Add a place</a>
 
   <section class="panel" th:each="hostel : ${hostels}">
     <div class="d-flex justify-content-between flex-wrap gap-2">
-      <h2 class="h4" th:text="${hostel.name()}"></h2>
+      <h2 class="h4" th:text="|${hostel.name()} (${hostel.type().label})|"></h2>
       <a th:href="@{/owner/hostels/{id}(id=${hostel.id()})}">Edit details, rooms and photos</a>
     </div>
     <p th:switch="${hostel.status().name()}">
@@ -19,10 +32,10 @@
       <a th:case="'APPROVED'" th:href="@{/hostels/{id}(id=${hostel.id()})}">Public. See what students see</a>
       <span th:case="'REJECTED'" class="text-danger">Not approved. Correct the details and save to send it again.</span>
     </p>
-    <p th:if="${hostel.rooms().isEmpty()}">Add a room type so this hostel appears in searches.</p>
+    <p th:if="${hostel.rooms().isEmpty()}">Add a room type so this place appears in searches.</p>
     <div class="room" th:each="room : ${hostel.rooms()}" th:id="|room-${room.id()}|"
          th:with="label=${room.sharing() == 1 ? 'Single room' : room.sharing() + ' beds per room'}">
-      <h3 class="h5" th:text="|${label}, ₹${#numbers.formatInteger(room.monthlyRent(), 1, 'COMMA')} a month|"></h3>
+      <h3 class="h5" th:text="|${label}, ₹${#numbers.formatInteger(room.monthlyRent(), 1, 'COMMA')} ${hostel.type().per}|"></h3>
       <div class="d-flex align-items-center flex-wrap gap-3">
         <form th:action="@{/owner/rooms/{id}/beds(id=${room.id()})}" method="post" class="d-flex flex-wrap align-items-center gap-2">
           <button name="change" value="-1" class="btn btn-outline-primary bed-button" th:disabled="${room.availableBeds() == 0}"

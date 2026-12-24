@@ -1,14 +1,33 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Saved hostels', ~{::main})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('My account', ~{::main})}">
 <main class="container py-4">
   <div class="d-flex justify-content-between align-items-center">
-    <h1 class="h2">Saved hostels</h1>
+    <h1 class="h2">My account</h1>
     <form th:replace="~{messages :: logout}"></form>
   </div>
-  <p th:if="${hostels.isEmpty()}">Nothing saved yet. Open a hostel and choose "Save hostel" to keep it here.</p>
-  <a class="btn btn-primary mb-4" th:href="@{/}">Find hostels</a>
+  <th:block th:replace="~{messages :: messages}"></th:block>
+  <a class="btn btn-primary mb-4" th:href="@{/}">Find places</a>
+
+  <h2 class="h4">My bookings</h2>
+  <p th:if="${bookings.isEmpty()}">No bookings yet. Open a place and choose "Book a bed".</p>
+  <section class="room" th:each="booking : ${bookings}">
+    <h3 class="h5 mb-1"><a th:href="@{/hostels/{id}(id=${booking.hostelId()})}" th:text="${booking.hostelName()}"></a></h3>
+    <p class="mb-1" th:text="|${booking.sharing() == 1 ? 'Single room' : booking.sharing() + ' beds per room'}, ₹${#numbers.formatInteger(booking.monthlyRent(), 1, 'COMMA')} ${booking.type().per}, asked ${booking.age()}|"></p>
+    <th:block th:switch="${booking.status()}">
+      <p th:case="'PENDING'" class="mb-1"><strong>Waiting for the owner to answer</strong></p>
+      <p th:case="'ACCEPTED'" class="mb-0"><strong>Accepted.</strong>
+        <a th:href="|tel:${#strings.replace(booking.hostelPhone(), ' ', '')}|" th:text="|Call ${booking.hostelPhone()}|"></a> to arrange your visit.</p>
+      <p th:case="*" class="mb-0"><strong>Declined.</strong> Try another room or place.</p>
+    </th:block>
+    <form th:if="${booking.status() == 'PENDING'}" th:action="@{/bookings/{id}/cancel(id=${booking.id()})}" method="post">
+      <button class="btn btn-link p-0" th:attr="aria-label=|Cancel request, ${booking.hostelName()}|">Cancel request</button>
+    </form>
+  </section>
+
+  <h2 class="h4 mt-4">Saved places</h2>
+  <p th:if="${hostels.isEmpty()}">Nothing saved yet. Open a place and choose "Save this place" to keep it here.</p>
   <section class="room" th:each="hostel : ${hostels}">
-    <h2 class="h4 mb-1"><a th:href="@{/hostels/{id}(id=${hostel.id()})}" th:text="${hostel.name()}"></a></h2>
+    <h3 class="h5 mb-1"><a th:href="@{/hostels/{id}(id=${hostel.id()})}" th:text="${hostel.name()}"></a></h3>
     <p class="text-secondary mb-1" th:text="${hostel.address()}"></p>
     <ul class="list-unstyled mb-0">
       <li th:each="room : ${hostel.rooms()}">

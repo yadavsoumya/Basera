@@ -25,8 +25,11 @@ class OwnerController {
 
 	private final HostelService hostels;
 
-	OwnerController(HostelService hostels) {
+	private final BookingService bookings;
+
+	OwnerController(HostelService hostels, BookingService bookings) {
 		this.hostels = hostels;
+		this.bookings = bookings;
 	}
 
 	@ModelAttribute("genders")
@@ -34,10 +37,28 @@ class OwnerController {
 		return Gender.values();
 	}
 
+	@ModelAttribute("types")
+	PlaceType[] types() {
+		return PlaceType.values();
+	}
+
 	@GetMapping
 	String dashboard(Principal user, Model model) {
 		model.addAttribute("hostels", hostels.ownedBy(id(user)));
+		model.addAttribute("bookings", bookings.forOwner(id(user)));
 		return "owner";
+	}
+
+	@PostMapping("/bookings/{bookingId}")
+	String decide(Principal user, @PathVariable Long bookingId, @RequestParam boolean accept, RedirectAttributes flash) {
+		if (bookings.decide(id(user), bookingId, accept)) {
+			flash.addFlashAttribute("message", accept ? "Booking accepted. One bed was taken off the free count."
+					: "Booking declined.");
+		}
+		else {
+			flash.addFlashAttribute("error", "Nothing changed. The request is no longer open, or no bed is free.");
+		}
+		return "redirect:/owner";
 	}
 
 	@PostMapping("/rooms/{roomId}/beds")
@@ -47,14 +68,14 @@ class OwnerController {
 		}
 		if (!hostels.changeBeds(id(user), roomId, change)) {
 			flash.addFlashAttribute("error", change < 0 ? "There are no free beds left to remove."
-					: "Every bed is already free. Edit the hostel to add more beds.");
+					: "Every bed is already free. Edit the place to add more beds.");
 		}
 		return "redirect:/owner#room-" + roomId;
 	}
 
 	@GetMapping("/hostels/new")
 	String newHostel(Model model) {
-		model.addAttribute("form", new HostelForm(null, null, null, null, null, null, null));
+		model.addAttribute("form", new HostelForm(null, null, null, null, null, null, null, null));
 		return "hostel-form";
 	}
 
@@ -70,7 +91,7 @@ class OwnerController {
 	String edit(Principal user, @PathVariable Long id, Model model) {
 		HostelView h = hostels.owned(id(user), id);
 		model.addAttribute("hostel", h);
-		model.addAttribute("form", new HostelForm(h.name(), h.address(), h.gender(), h.phone(), h.amenities(),
+		model.addAttribute("form", new HostelForm(h.name(), h.address(), h.type(), h.gender(), h.phone(), h.amenities(),
 				h.latitude(), h.longitude()));
 		return "hostel-form";
 	}

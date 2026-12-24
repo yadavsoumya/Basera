@@ -1,6 +1,6 @@
 # Basera: build plan
 
-Students find hostels near their college and see how many beds are free before they visit.
+Anyone can find hostels, hotels and flats near them and see how many beds are free before they visit.
 
 ## 1. The problem to get right
 
@@ -16,13 +16,13 @@ So the design follows three rules:
 
 | User | Can do in version 1 |
 |---|---|
-| Student (login optional) | Search near a college or their location, filter, view list and map, open a hostel, see live beds, call the owner or get directions. With an account: save hostels and see their free beds in one list |
-| Owner (login) | Add a hostel with photos and room types, update free beds, confirm counts |
+| Student (login optional) | Search near their location, filter, view list and map, open a hostel, see live beds, call the owner or get directions. With an account: ask to book a bed, save hostels and see their free beds in one list |
+| Owner (login) | Add a hostel with photos and room types, update free beds, confirm counts, accept or decline booking requests |
 | Admin (login) | Approve or reject hostels before they become public |
 
-Filters: distance, maximum rent, boys / girls / co-ed, room sharing, "has free beds".
+Filters: type of place (hostel, hotel or flat), distance, maximum price, boys / girls / co-ed, room sharing, "has free beds".
 
-**Left for later:** bed holds, online payment, reviews, chat, SMS or WhatsApp reminders, native mobile app. Bed holds come first, once owners are reliably updating counts.
+**Left for later:** online payment, reviews, chat, SMS or WhatsApp reminders, native mobile app.
 
 ## 3. Tech stack (Java)
 
@@ -41,7 +41,7 @@ Filters: distance, maximum rent, boys / girls / co-ed, room sharing, "has free b
 | Email | Spring Mail, sending through an SMTP provider | Password reset links. Spring Mail only sends; it needs an email account or service, chosen in step 15 |
 | Form validation | Jakarta Bean Validation | Checks every form on the server |
 | Photos | Supabase Storage, through the AWS SDK for Java | Files saved inside the app on Vercel do not last |
-| Map | Leaflet + OpenStreetMap data | Free to start. Use a hosted tile provider at launch, as OSM's public tiles are not meant for heavy production use |
+| Map | Leaflet + OpenStreetMap data | Free to start. Use a hosted tile provider at launch, as OSM's public tiles are not meant for heavy production use. The search page also shows unlisted hotels, hostels and flats from a copy of OSM data kept in the app |
 | Tests | JUnit, Playwright for Java | Database tests run against a separate Supabase test project, never the real data |
 | Version control | Git | Already set up |
 | Hosting | Vercel, from a `Dockerfile.vercel` file | Vercel builds the image on its own servers, so your PC does not need Docker. This Vercel feature is in beta |
@@ -75,10 +75,10 @@ The code has three layers:
 
 ## 5. Data model
 
-- **users**: `id`, `email`, `password_hash`, `role` (student / owner / admin); students need an account only to save hostels
+- **users**: `id`, `email`, `password_hash`, `role` (student / owner / admin); students need an account only to book or save hostels
 - **saved_hostels**: `user_id`, `hostel_id`
-- **colleges**: `id`, `name`, `city`, `location`
-- **hostels**: `id`, `owner_id`, `name`, `address`, `location`, `gender`, `phone`, `amenities`, `status` (pending / approved / rejected)
+- **bookings**: `user_id`, `room_type_id`, `name`, `phone`, `status` (pending / accepted / declined), `created_at`. A bed is taken only when the owner accepts
+- **hostels**: `id`, `owner_id`, `name`, `address`, `type` (hostel / hotel / flat; hotels are priced a night, the others a month), `location`, `gender`, `phone`, `amenities`, `status` (pending / approved / rejected)
 - **room_types**: `id`, `hostel_id`, `sharing`, `monthly_rent`, `total_beds`, `available_beds`, `confirmed_at`
 - **hostel_photos**: `id`, `hostel_id`, `path`
 - **auth_attempts**: `key`, `attempts`, `window_start`, for slowing down repeated logins
@@ -97,13 +97,14 @@ Details that matter:
 
 | Route | Purpose |
 |---|---|
-| `/` | Pick a college or use my location |
+| `/` | Find places near me |
 | `/search` | Filters, list and map |
 | `/hostels/{id}` | Photos, rent, live beds, call, directions |
 | `/hostels/{id}/beds` | Current bed counts, used by the 15-second check |
 | `/register`, `/login`, `/forgot-password`, `/reset-password` | Sign-up for students and owners, login, password reset |
-| `/saved` | A student's saved hostels |
-| `/owner` | My hostels and bed counters |
+| `/hostels/{id}/rooms/{id}/book` | Ask to book a bed (student account needed) |
+| `/saved` | A student's bookings and saved hostels |
+| `/owner` | My hostels, bed counters and booking requests |
 | `/owner/hostels/new`, `/owner/hostels/{id}` | Add and edit a hostel |
 | `/admin` | Approval queue |
 
@@ -133,27 +134,27 @@ Ticked steps are built and tested on a temporary local database. Work down the r
 3. [x] Move the starter code from local Docker to Supabase: remove `compose.yaml` and the Docker Compose and Testcontainers dependencies, and point tests at the test project
 4. [x] Change `V1__enable_postgis.sql` to install PostGIS in the `extensions` schema
 5. [x] Update the run and test steps in `README.md`
-6. [ ] Deploy to Vercel once, connected to Supabase. `Dockerfile.vercel` is ready but has not been built yet. This tests the riskiest choice, a beta feature, before the app depends on it
+6. [x] Deploy to Vercel once, connected to Supabase. This tests the riskiest choice, a beta feature, before the app depends on it
 
     **Check:** the app starts locally and on Vercel, and both connect to the database. If Vercel does not work out, switch to a host that runs a normal Docker image; only the deploy file changes.
 
 7. [x] Flyway tables, bed-limit rule and location index
 8. [x] Entities and repositories
-9. [x] Sample colleges and hostels, for development only
+9. [x] Sample hostels, for development only
 
     **Check:** tests prove the distance search and bed limits are correct.
 
-10. [x] Home page: pick a college or use my location
+10. [x] Home page: use my location
 11. [x] Results list with filters, sorted by distance
 12. [x] Map with the same results
 13. [x] Hostel page with photos, rent, beds, call and directions
 
-    **Check:** results near a college are correct, and hostels that are not approved never appear.
+    **Check:** results near a place are correct, and hostels that are not approved never appear.
 
 14. [x] Add Spring Security and Spring Session; sign-up, login, logout
 15. [ ] Password reset by email (written and tested with a stand-in mail server; needs a real `MAIL_` account)
 16. [x] Hostel form with a draggable map pin
-17. [ ] Photo upload to Supabase Storage (written and tested with stand-in storage; needs a real bucket)
+17. [x] Photo upload to Supabase Storage
 18. [x] Bed counters: −, + and "Still correct"
 
     **Check:** an owner can list a hostel and change counts on a phone, and tests prove they cannot edit another owner's.
@@ -182,7 +183,7 @@ Ticked steps are built and tested on a temporary local database. Work down the r
 | Risk | Response |
 |---|---|
 | Owners stop updating | One-tap confirm, visible age, 48-hour rule; reminders later |
-| No hostels at launch | Start with one college and sign up 10 to 15 nearby hostels in person |
+| No hostels at launch | Start with one area and sign up 10 to 15 nearby hostels in person |
 | Fake listings | Admin approval, with a phone call before approving |
 | Wrong map pin | Owner drags the pin; admin checks it |
 | Slow first visit on Vercel | Fine for a demo. For a real launch, compare hosts that keep Java running |
@@ -200,8 +201,8 @@ Ticked steps are built and tested on a temporary local database. Work down the r
 
 ## Assumptions to confirm
 
-- Launch is around one college or city in India, with rent in ₹.
+- Launch is around one area or city in India, with rent in ₹.
 - "Seat" means a bed in a shared room.
-- Students see availability and call; they do not reserve online in version 1.
+- Anyone can look without an account. Booking needs a student account and is a request the owner accepts; no payment online.
 - An approved hostel goes back to pending if its owner changes the name, address or map pin. Rent, photos and bed counts can change freely.
 - "Fully Java" means a Java backend with server-rendered pages, with only the small browser scripts listed in section 3.

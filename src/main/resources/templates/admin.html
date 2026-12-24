@@ -9,12 +9,12 @@
   <p th:if="${hostels.isEmpty()}">Nothing is waiting.</p>
   <section class="panel" th:each="hostel : ${hostels}">
     <h2 class="h4" th:text="${hostel.name()}"></h2>
-    <p class="mb-1" th:text="|${hostel.address()} (${hostel.gender().label})|"></p>
+    <p class="mb-1" th:text="|${hostel.address()} (${hostel.type().label}, ${hostel.gender().label})|"></p>
     <p class="mb-1">Call before approving: <a th:href="|tel:${#strings.replace(hostel.phone(), ' ', '')}|" th:text="${hostel.phone()}"></a></p>
     <p class="mb-1"><a target="_blank" rel="noopener" th:href="|https://www.google.com/maps/search/?api=1&amp;query=${hostel.latitude()},${hostel.longitude()}|">Check the map pin</a></p>
     <p th:text="${hostel.amenities()}"></p>
     <ul th:unless="${hostel.rooms().isEmpty()}">
-      <li th:each="room : ${hostel.rooms()}" th:text="|${room.sharing()} per room, ₹${room.monthlyRent()} a month, ${room.availableBeds()} of ${room.totalBeds()} free|"></li>
+      <li th:each="room : ${hostel.rooms()}" th:text="|${room.sharing()} per room, ₹${room.monthlyRent()} ${hostel.type().per}, ${room.availableBeds()} of ${room.totalBeds()} free|"></li>
     </ul>
     <div class="row g-3 mb-3" th:unless="${hostel.photoIds().isEmpty()}">
       <div class="col-6 col-md-3" th:each="photoId, n : ${hostel.photoIds()}">

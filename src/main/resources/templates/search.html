@@ -1,20 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Hostels near you', ~{::main})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Places near you', ~{::main})}">
 <main class="container py-4">
-  <h1 class="h2" th:text="${place == null} ? 'Find hostels' : |Hostels near ${place}|"></h1>
+  <h1 class="h2" th:text="|${form.type() == null ? 'Places' : form.type().plural} nearby|"></h1>
+  <nav class="d-flex flex-wrap gap-2" aria-label="Type of place" th:if="${latitude != null}">
+    <a class="btn" th:classappend="${form.type() == null} ? 'btn-primary' : 'btn-outline-primary'" th:attr="aria-current=${form.type() == null ? 'true' : null}"
+       th:href="@{/search(lat=${form.lat()},lng=${form.lng()},km=${form.km()},maxRent=${form.maxRent()},gender=${form.gender()},sharing=${form.sharing()},freeOnly=${form.freeOnly()})}">All</a>
+    <a class="btn" th:each="t : ${types}" th:classappend="${form.type() == t} ? 'btn-type' : 'btn-outline-primary'" th:style="${t.style}" th:attr="aria-current=${form.type() == t ? 'true' : null}"
+       th:href="@{/search(lat=${form.lat()},lng=${form.lng()},km=${form.km()},maxRent=${form.maxRent()},gender=${form.gender()},sharing=${form.sharing()},freeOnly=${form.freeOnly()},type=${t})}" th:inline="text"><span class="dot"></span>[[${t.plural}]]</a>
+  </nav>
 
   <form th:action="@{/search}" method="get" class="filters p-3 my-3">
     <div class="row g-3 align-items-end">
-      <div class="col-md-6">
-        <label for="collegeId" class="form-label">Near</label>
-        <select id="collegeId" name="collegeId" class="form-select">
-          <option value="" th:text="${form.lat() != null} ? 'My location' : 'Choose a college'"></option>
-          <option th:each="college : ${colleges}" th:value="${college.id}" th:selected="${college.id == form.collegeId()}"
-                  th:text="|${college.name}, ${college.city}|"></option>
-        </select>
-        <input type="hidden" name="lat" th:value="${form.lat()}" th:if="${form.lat() != null}">
-        <input type="hidden" name="lng" th:value="${form.lng()}" th:if="${form.lng() != null}">
-      </div>
+      <input type="hidden" name="type" th:value="${form.type()}" th:if="${form.type() != null}">
+      <input type="hidden" name="lat" th:value="${form.lat()}" th:if="${form.lat() != null}">
+      <input type="hidden" name="lng" th:value="${form.lng()}" th:if="${form.lng() != null}">
       <div class="col-6 col-md-3">
         <label for="km" class="form-label">Within</label>
         <select id="km" name="km" class="form-select">
@@ -25,10 +24,10 @@
         <button class="btn btn-primary w-100">Search</button>
       </div>
       <details class="col-12" th:open="${form.maxRent() != null or form.gender() != null or form.sharing() != null or form.freeOnly() != null}">
-        <summary>Rent, room and availability</summary>
+        <summary>Price, room and availability</summary>
         <div class="row g-3 align-items-end mt-0">
           <div class="col-6 col-md-3">
-            <label for="maxRent" class="form-label">Rent up to (₹)</label>
+            <label for="maxRent" class="form-label">Price up to (₹)</label>
             <input id="maxRent" name="maxRent" type="number" min="1" step="1" class="form-control" th:value="${form.maxRent()}">
           </div>
           <div class="col-6 col-md-3">
@@ -55,17 +54,17 @@
 
   <p class="alert alert-danger" role="alert" th:if="${invalid}">Check the filters. One of the values is not valid.</p>
 
-  <div class="row g-4" th:if="${place != null}">
-    <div class="col-lg-6 order-2">
+  <div class="row g-4" th:if="${latitude != null}">
+    <div class="col-lg-6 order-lg-2">
       <div id="results-map" class="map map-results" role="region" aria-label="Map of results" th:data-lat="${latitude}" th:data-lng="${longitude}"
-           th:data-place="${place}" th:data-tiles="${mapTiles}"></div>
+           th:data-tiles="${mapTiles}"></div>
     </div>
     <div class="col-lg-6">
-      <p th:if="${results.isEmpty()}">No hostels match. Try a longer distance or fewer filters.</p>
+      <p th:if="${results.isEmpty()}" th:text="|No ${form.type() == null ? 'places' : #strings.toLowerCase(form.type().plural)} on Basera match. Try a longer distance or fewer filters.|"></p>
       <p th:if="${results.size() == limit}" th:text="|Showing the nearest ${limit}. Use the filters to narrow the list.|"></p>
       <ul class="list-unstyled mb-0">
-        <li class="result" th:each="hostel : ${results}" th:data-hostel="@{/hostels/{id}(id=${hostel.id()})}"
-            th:data-name="${hostel.name()}" th:data-lat="${hostel.latitude()}" th:data-lng="${hostel.longitude()}">
+        <li class="result" th:each="hostel : ${results}" th:style="${hostel.type().style}" th:data-hostel="@{/hostels/{id}(id=${hostel.id()})}"
+            th:data-name="|${hostel.name()} (${hostel.type().label})|" th:data-color="${hostel.type().color}" th:data-lat="${hostel.latitude()}" th:data-lng="${hostel.longitude()}">
           <div class="tag" th:if="${hostel.freeBeds() != null}" th:classappend="${hostel.freeBeds() == 0} ? 'tag-none'">
             <strong th:text="${hostel.freeBeds()}"></strong> <span th:text="${hostel.freeBeds() == 1} ? 'bed free' : 'beds free'"></span>
           </div>
@@ -74,7 +73,8 @@
             <h2 class="h4 mb-1"><a th:href="@{/hostels/{id}(id=${hostel.id()})}" th:text="${hostel.name()}"></a></h2>
             <p class="text-secondary mb-1" th:text="${hostel.address()}"></p>
             <ul class="facts">
-              <li th:text="|₹${#numbers.formatInteger(hostel.minRent(), 1, 'COMMA')} a month and up|"></li>
+              <li th:text="|₹${#numbers.formatInteger(hostel.minRent(), 1, 'COMMA')} ${hostel.type().per} and up|"></li>
+              <li><span class="dot"></span><strong th:text="${hostel.type().label}"></strong></li>
               <li th:text="${hostel.gender().label}"></li>
               <li th:text="|${#numbers.formatDecimal(hostel.distanceMetres() / 1000, 1, 1)} km away|"></li>
             </ul>
@@ -82,6 +82,28 @@
           </div>
         </li>
       </ul>
+      <section id="nearby" class="mt-5" aria-labelledby="nearby-title" th:if="${nearby != null}">
+        <h2 id="nearby-title" class="h4">More places on the map</h2>
+        <p class="text-secondary">From OpenStreetMap, not listed on Basera. We do not know their prices or free beds, so check before you go.</p>
+        <p th:if="${nearby.isEmpty()}">None found here. Try a longer distance.</p>
+        <p th:if="${nearby.size() == nearbyLimit}" th:text="|Showing the nearest ${nearbyLimit}.|"></p>
+        <ul class="list-unstyled mb-0">
+          <li class="result" th:each="place : ${nearby}" th:style="${place.type().style}" th:data-place="${place.name()}"
+              th:data-color="${place.type().color}" th:data-lat="${place.latitude()}" th:data-lng="${place.longitude()}">
+            <div class="tag tag-none">Not on Basera</div>
+            <div>
+              <h3 class="h5 mb-1" th:text="${place.name()}"></h3>
+              <ul class="facts">
+                <li><span class="dot"></span><strong th:text="${place.type().label}"></strong></li>
+                <li th:text="|${#numbers.formatDecimal(place.distanceMetres() / 1000, 1, 1)} km away|"></li>
+                <li><a target="_blank" rel="noopener" th:aria-label="|Directions to ${place.name()}|"
+                       th:href="@{https://www.google.com/maps/dir/(api=1,destination=|${place.latitude()},${place.longitude()}|)}">Directions</a></li>
+                <li th:unless="${place.phone().isEmpty()}"><a th:href="|tel:${place.dialled()}|" th:text="${place.phone()}"></a></li>
+              </ul>
+            </div>
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
   <script th:src="@{/webjars/leaflet/leaflet.js}"></script>

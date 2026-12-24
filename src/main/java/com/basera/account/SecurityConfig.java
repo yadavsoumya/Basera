@@ -44,7 +44,8 @@ class SecurityConfig {
 			.authorizeHttpRequests(requests -> requests
 				.requestMatchers("/owner/**").hasRole("OWNER")
 				.requestMatchers("/admin/**").hasRole("ADMIN")
-				.requestMatchers("/saved", "/hostels/*/save", "/hostels/*/login").hasRole("STUDENT")
+				.requestMatchers("/saved", "/hostels/*/save", "/hostels/*/login", "/hostels/*/rooms/**", "/bookings/**")
+				.hasRole("STUDENT")
 				.requestMatchers("/account").authenticated()
 				.anyRequest().permitAll())
 			.formLogin(form -> form.loginPage("/login").successHandler((request, response, login) -> {

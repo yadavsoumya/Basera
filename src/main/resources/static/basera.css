@@ -167,9 +167,10 @@ h1, h2, h3, .h2, .h4, .h5, .display-5 {
 .tag {
 	align-self: start;
 	padding: 0.55rem 0.3rem 0.4rem;
-	border: 2px solid var(--blanket);
+	border: 2px solid var(--type);
 	border-radius: 4px;
-	background: var(--blanket);
+	background: var(--type);
+	color: var(--on-type);
 	font-weight: 600;
 	line-height: 1.1;
 	text-align: center;
@@ -183,7 +184,6 @@ h1, h2, h3, .h2, .h4, .h5, .display-5 {
 }
 
 .tag-none {
-	border-color: var(--rule);
 	background: none;
 	color: var(--ink-soft);
 }
@@ -197,8 +197,27 @@ h1, h2, h3, .h2, .h4, .h5, .display-5 {
 	list-style: none;
 }
 
+/* --type is the colour of a type's pins on the map. PlaceType sets it. */
+.btn-type, .btn-type:hover {
+	border-color: var(--ink);
+	background: var(--type);
+	color: var(--on-type);
+}
+
+.dot {
+	display: inline-block;
+	width: 0.85rem;
+	height: 0.85rem;
+	margin-right: 0.45rem;
+	border: 2px solid var(--ink);
+	border-radius: 50%;
+	outline: 1.5px solid #fff;
+	background: var(--type);
+	vertical-align: -0.08em;
+}
+
 .map {
-	height: 24rem;
+	height: 20rem;
 	border-radius: 4px;
 	z-index: 0;
 }

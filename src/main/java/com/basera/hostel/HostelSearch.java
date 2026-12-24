@@ -14,7 +14,7 @@ class HostelSearch {
 	static final int LIMIT = 100;
 
 	/** {@code freeBeds} is null when every matching count is too old to trust. */
-	record Result(Long id, String name, String address, Gender gender, double latitude, double longitude,
+	record Result(Long id, String name, String address, PlaceType type, Gender gender, double latitude, double longitude,
 			double distanceMetres, int minRent, Integer freeBeds, String age) {
 	}
 
@@ -31,7 +31,7 @@ class HostelSearch {
 				with here as (
 					select extensions.st_setsrid(extensions.st_makepoint(:lng, :lat), 4326)::extensions.geography as point
 				)
-				select h.id, h.name, h.address, h.gender, h.latitude, h.longitude,
+				select h.id, h.name, h.address, h.type, h.gender, h.latitude, h.longitude,
 					min(extensions.st_distance(h.location, here.point)) as distance,
 					min(r.monthly_rent) as min_rent,
 					sum(r.available_beds) filter (where r.confirmed_at > :cutoff) as free_beds,
@@ -41,6 +41,7 @@ class HostelSearch {
 				join room_types r on r.hostel_id = h.id
 				where h.status = 'APPROVED'
 					and extensions.st_dwithin(h.location, here.point, :metres)
+					and (cast(:type as varchar) is null or h.type = :type)
 					and (cast(:gender as varchar) is null or h.gender = :gender)
 					and (cast(:maxRent as integer) is null or r.monthly_rent <= :maxRent)
 					and (cast(:sharing as integer) is null or r.sharing = :sharing)
@@ -53,6 +54,7 @@ class HostelSearch {
 			.param("lng", longitude)
 			.param("cutoff", Timestamp.from(now.minus(HostelView.TRUSTED_FOR)))
 			.param("metres", filters.km() * 1000)
+			.param("type", filters.type() == null ? null : filters.type().name())
 			.param("gender", filters.gender() == null ? null : filters.gender().name())
 			.param("maxRent", filters.maxRent())
 			.param("sharing", filters.sharing())
@@ -61,6 +63,7 @@ class HostelSearch {
 			.query((row, n) -> {
 				Timestamp confirmed = row.getTimestamp("confirmed_at");
 				return new Result(row.getLong("id"), row.getString("name"), row.getString("address"),
+						PlaceType.valueOf(row.getString("type")),
 						Gender.valueOf(row.getString("gender")), row.getDouble("latitude"), row.getDouble("longitude"),
 						row.getDouble("distance"), row.getInt("min_rent"),
 						confirmed == null ? null : row.getInt("free_beds"), confirmed == null ? null

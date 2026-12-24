@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(${hostel.name()}, ~{::main})}">
 <main class="container py-4">
+  <th:block th:replace="~{messages :: messages}"></th:block>
   <h1 class="display-5" th:text="${hostel.name()}"></h1>
   <p class="lead mb-1" th:text="${hostel.address()}"></p>
   <p th:switch="${hostel.gender().name()}">
+    <strong th:text="${hostel.type().label}"></strong>
     <span th:case="'BOYS'">For boys</span><span th:case="'GIRLS'">For girls</span><span th:case="*">For boys and girls</span>
   </p>
 
@@ -13,7 +15,7 @@
        th:href="|https://www.google.com/maps/dir/?api=1&amp;destination=${hostel.latitude()},${hostel.longitude()}|">Directions</a>
     <a class="btn btn-outline-primary btn-lg" th:unless="${loggedIn}" th:href="@{/hostels/{id}/login(id=${hostel.id()})}">Log in to save</a>
     <form th:if="${saved != null}" th:action="@{/hostels/{id}/save(id=${hostel.id()})}" method="post">
-      <button class="btn btn-outline-primary btn-lg" name="saved" th:value="${!saved}" th:text="${saved} ? 'Remove from saved' : 'Save hostel'"></button>
+      <button class="btn btn-outline-primary btn-lg" name="saved" th:value="${!saved}" th:text="${saved} ? 'Remove from saved' : 'Save this place'"></button>
     </form>
   </div>
 
@@ -25,7 +27,7 @@
         <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
           <div>
             <h3 class="h5 mb-0" th:text="${room.sharing() == 1} ? 'Single room' : |${room.sharing()} beds per room|"></h3>
-            <span th:text="|₹${#numbers.formatInteger(room.monthlyRent(), 1, 'COMMA')} a month|"></span>
+            <span th:text="|₹${#numbers.formatInteger(room.monthlyRent(), 1, 'COMMA')} ${hostel.type().per}|"></span>
           </div>
           <div class="text-sm-end" th:unless="${room.stale()}">
             <span class="free-beds" th:text="|${room.availableBeds()} of ${room.totalBeds()} free|"></span><br>
@@ -37,6 +39,9 @@
           </div>
         </div>
         <th:block th:unless="${room.stale()}"><div th:replace="~{messages :: chart(${room})}"></div></th:block>
+        <a class="btn btn-primary mt-3" th:if="${canBook and !room.full()}" th:id="|book-${room.id()}|"
+           th:href="@{/hostels/{id}/rooms/{room}/book(id=${hostel.id()},room=${room.id()})}"
+           th:attr="aria-label=|Book a bed, ${room.sharing() == 1 ? 'single room' : room.sharing() + ' beds per room'}|">Book a bed</a>
       </section>
     </div>
   </div>

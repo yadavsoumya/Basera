@@ -8,11 +8,16 @@ function createMap(element, latitude, longitude, zoom) {
 	return map;
 }
 
+function pinIcon(color) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 40"><path d="M14 1.5a12.5 12.5 0 0 0-12.5 12.5C1.5 23 14 38 14 38s12.5-15 12.5-24A12.5 12.5 0 0 0 14 1.5Z" fill="${color}" stroke="#16323a" stroke-width="2.5"/><circle cx="14" cy="14" r="4.5" fill="#fff" stroke="#16323a" stroke-width="1.5"/></svg>`;
+	return L.icon({ iconUrl: `data:image/svg+xml,${encodeURIComponent(svg)}`, iconSize: [28, 40], iconAnchor: [14, 39], popupAnchor: [0, -34] });
+}
+
 const results = document.getElementById("results-map");
 if (results) {
 	const centre = [Number(results.dataset.lat), Number(results.dataset.lng)];
 	const map = createMap(results, ...centre, 14);
-	L.circleMarker(centre, { radius: 9, color: "#b3261e" }).bindTooltip(results.dataset.place).addTo(map);
+	L.circleMarker(centre, { radius: 9, color: "#16323a", fillColor: "#fff", fillOpacity: 1 }).bindTooltip("Your location").addTo(map);
 	const points = [centre];
 	for (const item of document.querySelectorAll("[data-hostel]")) {
 		const point = [Number(item.dataset.lat), Number(item.dataset.lng)];
@@ -20,7 +25,16 @@ if (results) {
 		const link = document.createElement("a");
 		link.href = item.dataset.hostel;
 		link.textContent = item.dataset.name;
-		L.marker(point, { alt: item.dataset.name }).bindPopup(link).addTo(map);
+		L.marker(point, { alt: item.dataset.name, icon: pinIcon(item.dataset.color) }).bindPopup(link).addTo(map);
+		points.push(point);
+	}
+	// Not listed on Basera: smaller dots, so the listed places stand out.
+	for (const item of document.querySelectorAll("[data-place]")) {
+		const point = [Number(item.dataset.lat), Number(item.dataset.lng)];
+		const popup = document.createElement("span");
+		popup.textContent = `${item.dataset.place} (not on Basera)`;
+		L.circleMarker(point, { radius: 8, color: "#16323a", weight: 2, fillColor: item.dataset.color, fillOpacity: 1 })
+			.bindPopup(popup).addTo(map);
 		points.push(point);
 	}
 	if (points.length > 1) map.fitBounds(points, { padding: [30, 30] });
@@ -62,21 +76,32 @@ if (pinMap) {
 
 const nearMe = document.getElementById("near-me");
 if (nearMe) {
-	nearMe.addEventListener("click", () => locate((point) => {
-		// Three decimals is about 100 metres: enough to search, without putting an exact address in the link.
-		location.href = `/search?lat=${point.latitude.toFixed(3)}&lng=${point.longitude.toFixed(3)}`;
-	}));
+	const offer = () => document.getElementById("approximate")?.removeAttribute("hidden");
+	nearMe.addEventListener("click", () => {
+		// A permission question that is overlooked never fails, it only waits.
+		setTimeout(offer, 5000);
+		locate((point) => {
+			// Three decimals is about 100 metres: enough to search, without putting an exact address in the link.
+			location.href = `/search?lat=${point.latitude.toFixed(3)}&lng=${point.longitude.toFixed(3)}`;
+		}, offer);
+	});
 }
 
-function locate(found) {
+function locate(found, trouble) {
 	const message = document.getElementById("location-message");
-	message.textContent = "Finding your location…";
-	const failed = () => { message.textContent = "Could not get your location. Allow location access and try again."; };
+	message.textContent = "Finding your location… If your browser asks, choose Allow.";
+	message.scrollIntoView({ block: "nearest" });
+	const failed = (error) => {
+		message.textContent = error?.code === 1
+			? "Location is blocked. Allow it for this site in your browser's settings, then try again."
+			: "Could not find your location. Check that location is turned on, then try again.";
+		trouble?.();
+	};
 	if (!navigator.geolocation) return failed();
 	navigator.geolocation.getCurrentPosition(({ coords }) => {
 		message.textContent = "";
 		found(coords);
-	}, failed, { timeout: 10000 });
+	}, failed, { timeout: 15000, maximumAge: 300000 });
 }
 
 // Every student downloads these photos, so they are made smaller before upload.

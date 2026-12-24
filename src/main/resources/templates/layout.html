@@ -24,7 +24,7 @@
       <a class="brand" th:href="@{/}">Basera</a>
       <a th:if="${loggedIn}" th:href="@{/account}">My account</a>
       <span class="d-flex gap-3" th:unless="${loggedIn}">
-        <a th:href="@{/register(owner=true)}">List your hostel</a>
+        <a th:href="@{/register(owner=true)}">List your place</a>
         <a th:href="@{/login}">Log in</a>
       </span>
     </nav>

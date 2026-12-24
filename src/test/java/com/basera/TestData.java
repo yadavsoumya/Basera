@@ -17,7 +17,6 @@ public class TestData {
 
 	public void clean() {
 		jdbc.sql("delete from users where email like '%@basera.test'").update();
-		jdbc.sql("delete from colleges where city = 'Basera Test'").update();
 		jdbc.sql("delete from auth_attempts").update();
 	}
 
@@ -30,13 +29,6 @@ public class TestData {
 			.param("role", role)
 			.query(Long.class)
 			.single();
-	}
-
-	public long college() {
-		return jdbc.sql("""
-				insert into colleges (name, city, latitude, longitude) values ('Pacific College', 'Basera Test', :lat, :lng)
-				returning id
-				""").param("lat", LAT).param("lng", LNG).query(Long.class).single();
 	}
 
 	/** One degree of latitude is about 111 km, so 0.01 is about 1.1 km. */

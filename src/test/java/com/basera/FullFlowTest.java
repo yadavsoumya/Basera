@@ -6,6 +6,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
@@ -78,7 +79,6 @@ class FullFlowTest {
 	void setUp() {
 		data = new TestData(jdbc);
 		data.clean();
-		data.college();
 		data.user("admin", "ADMIN", encoder.encode(PASSWORD));
 	}
 
@@ -93,13 +93,14 @@ class FullFlowTest {
 			.create(new Playwright.CreateOptions().setEnv(Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")));
 				Browser browser = playwright.chromium().launch(new LaunchOptions().setChannel("msedge"))) {
 			Page owner = open(browser, "/register");
-			owner.getByLabel("I own a hostel.").check();
+			owner.getByLabel("I own a hostel, hotel or flat.").check();
 			owner.getByLabel("Email").fill("asha@basera.test");
 			owner.getByLabel("Password").fill(PASSWORD);
 			click(owner, "Create account");
 			logIn(owner, "asha@basera.test");
-			owner.getByText("Add a hostel").click();
-			owner.getByLabel("Hostel name").fill("Harbour House");
+			owner.getByText("Add a place").click();
+			owner.getByLabel("Type of place").selectOption("HOSTEL");
+			owner.getByLabel("Name", new Page.GetByLabelOptions().setExact(true)).fill("Harbour House");
 			owner.getByLabel("Phone students can call").fill("98765 43210");
 			owner.getByLabel("Address").fill("1 Sea Road");
 			owner.getByLabel("For", new Page.GetByLabelOptions().setExact(true)).selectOption("Girls");
@@ -123,21 +124,38 @@ class FullFlowTest {
 			Page admin = open(browser, "/login");
 			logIn(admin, "admin@basera.test");
 			click(admin, "Approve Harbour House");
-			assertThat(admin.getByText("Hostel approved.")).isVisible();
+			assertThat(admin.getByText("Approved.")).isVisible();
 
 			Page student = open(browser, "/");
-			student.getByLabel("College").selectOption("Pacific College, Basera Test");
-			click(student, "Find hostels");
+			click(student, "Find places near me");
+			student.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Hostels").setExact(true)).click();
+			assertThat(student.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setLevel(1))).hasText("Hostels nearby");
 			assertThat(student.locator("#results-map .leaflet-marker-icon")).hasCount(1);
 			student.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Harbour House")).first().click();
 			assertThat(student.locator("#beds")).containsText("4 of 10 free");
 			student.locator("img.photo").scrollIntoViewIfNeeded();
 			student.waitForFunction("document.querySelector('img.photo').naturalWidth === 1600");
 
-			owner.getByText("Back to my hostels").click();
+			owner.getByText("Back to my places").click();
 			click(owner, "One fewer free bed, 2 beds per room");
 			assertThat(owner.locator(".bed-count")).hasText("3");
 			assertThat(student.locator("#beds")).containsText("3 of 10 free", new ContainsTextOptions().setTimeout(20_000));
+
+			student.getByText("Book a bed").click();
+			student.getByText("Create an account").click();
+			student.getByLabel("Email").fill("ravi@basera.test");
+			student.getByLabel("Password").fill(PASSWORD);
+			click(student, "Create account");
+			logIn(student, "ravi@basera.test");
+			student.getByLabel("Your name").fill("Ravi");
+			student.getByLabel("Your phone number").fill("98765 43210");
+			click(student, "Send booking request");
+			assertThat(student.getByText("Waiting for the owner to answer")).isVisible();
+			owner.reload();
+			click(owner, "Accept Ravi");
+			assertThat(owner.locator(".bed-count")).hasText("2");
+			student.reload();
+			assertThat(student.getByText("Accepted.")).isVisible();
 		}
 	}
 
@@ -157,7 +175,9 @@ class FullFlowTest {
 	}
 
 	private Page open(Browser browser, String path) {
-		Page page = browser.newContext(new Browser.NewContextOptions().setViewportSize(375, 812)).newPage();
+		Page page = browser.newContext(new Browser.NewContextOptions().setViewportSize(375, 812)
+			.setGeolocation(TestData.LAT, TestData.LNG)
+			.setPermissions(List.of("geolocation"))).newPage();
 		page.setDefaultTimeout(10_000);
 		page.navigate("http://localhost:" + port + path);
 		return page;

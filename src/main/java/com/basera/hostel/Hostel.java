@@ -31,6 +31,9 @@ class Hostel {
 	String address;
 
 	@Enumerated(EnumType.STRING)
+	PlaceType type;
+
+	@Enumerated(EnumType.STRING)
 	Gender gender;
 
 	String phone;
@@ -66,12 +69,13 @@ class Hostel {
 	/** An approved hostel needs approval again if what the admin checked has changed. */
 	void apply(HostelForm form) {
 		boolean identityChanged = !form.name().strip().equals(name) || !form.address().strip().equals(address)
-				|| form.latitude() != latitude || form.longitude() != longitude;
+				|| form.type() != type || form.latitude() != latitude || form.longitude() != longitude;
 		if (identityChanged || status == Status.REJECTED) {
 			status = Status.PENDING;
 		}
 		name = form.name().strip();
 		address = form.address().strip();
+		type = form.type();
 		gender = form.gender();
 		phone = form.phone().strip();
 		amenities = form.amenities() == null ? "" : form.amenities().strip();

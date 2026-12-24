@@ -139,7 +139,7 @@ class HostelService {
 			return "Photo uploads are not set up yet.";
 		}
 		if (photos.countByHostelId(hostelId) >= MAX_PHOTOS) {
-			return "A hostel can have up to " + MAX_PHOTOS + " photos. Delete one first.";
+			return "A place can have up to " + MAX_PHOTOS + " photos. Delete one first.";
 		}
 		String path = hostelId + "/" + UUID.randomUUID() + "." + type;
 		storage.save(path, "image/" + type, content);
