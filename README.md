@@ -1,5 +1,7 @@
 # Basera
 
+Live: https://basera-phi.vercel.app
+
 Find hostels near you and see free beds before visiting. Built with Java, Spring Boot, Thymeleaf and PostgreSQL + PostGIS on Supabase. See [PLAN.md](PLAN.md).
 
 ## Set up once
