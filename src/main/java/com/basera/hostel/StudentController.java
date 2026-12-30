@@ -53,7 +53,15 @@ class StudentController {
 		// Vercel's guess from the visitor's internet address, for people whose browser gives no location.
 		model.addAttribute("latitude", latitude);
 		model.addAttribute("longitude", longitude);
+		model.addAttribute("cities", City.values());
 		return "index";
+	}
+
+	@GetMapping(path = "/search", params = "city")
+	String searchCity(@RequestParam String city) {
+		return City.named(city)
+			.map(c -> "redirect:/search?lat=" + c.latitude + "&lng=" + c.longitude + "&km=10")
+			.orElse("redirect:/");
 	}
 
 	@GetMapping("/search")
