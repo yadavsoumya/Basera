@@ -2,6 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(${hostel.name()}, ~{::main})}">
 <main class="container py-4">
   <th:block th:replace="~{messages :: messages}"></th:block>
+  <p th:replace="~{messages :: demo}"></p>
   <h1 class="display-5" th:text="${hostel.name()}"></h1>
   <p class="lead mb-1" th:text="${hostel.address()}"></p>
   <p th:switch="${hostel.gender().name()}">
@@ -10,7 +11,7 @@
   </p>
 
   <div class="d-flex flex-wrap gap-2 mb-4">
-    <a class="btn btn-primary btn-lg" th:href="|tel:${#strings.replace(hostel.phone(), ' ', '')}|" th:text="|Call ${hostel.phone()}|"></a>
+    <a class="btn btn-primary btn-lg" th:unless="${hostel.demo()}" th:href="|tel:${#strings.replace(hostel.phone(), ' ', '')}|" th:text="|Call ${hostel.phone()}|"></a>
     <a class="btn btn-outline-primary btn-lg" target="_blank" rel="noopener"
        th:href="|https://www.google.com/maps/dir/?api=1&amp;destination=${hostel.latitude()},${hostel.longitude()}|">Directions</a>
     <a class="btn btn-outline-primary btn-lg" th:unless="${loggedIn}" th:href="@{/hostels/{id}/login(id=${hostel.id()})}">Log in to save</a>
@@ -31,7 +32,7 @@
           </div>
           <div class="text-sm-end" th:unless="${room.stale()}">
             <span class="free-beds" th:text="|${room.availableBeds()} of ${room.totalBeds()} free|"></span><br>
-            <span class="text-secondary" th:text="|Confirmed ${room.age()}|"></span>
+            <span class="text-secondary" th:text="${hostel.demo()} ? 'Demo count' : |Confirmed ${room.age()}|"></span>
           </div>
           <div class="text-sm-end" th:if="${room.stale()}">
             <span class="free-beds">Call to confirm</span><br>

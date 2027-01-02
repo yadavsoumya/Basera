@@ -78,7 +78,7 @@
               <li th:text="${hostel.gender().label}"></li>
               <li th:text="|${#numbers.formatDecimal(hostel.distanceMetres() / 1000, 1, 1)} km away|"></li>
             </ul>
-            <p class="text-secondary small mb-0 mt-1" th:if="${hostel.age() != null}" th:text="|Beds confirmed ${hostel.age()}|"></p>
+            <p class="text-secondary small mb-0 mt-1" th:if="${hostel.age() != null and !#strings.endsWith(hostel.name(), ' (demo)')}" th:text="|Beds confirmed ${hostel.age()}|"></p>
           </div>
         </li>
       </ul>

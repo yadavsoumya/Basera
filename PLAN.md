@@ -140,7 +140,7 @@ Ticked steps are built and tested on a temporary local database. Work down the r
 
 7. [x] Flyway tables, bed-limit rule and location index
 8. [x] Entities and repositories
-9. [x] Sample hostels, for development only
+9. [x] Demo places in every city, marked "(demo)"
 
     **Check:** tests prove the distance search and bed limits are correct.
 

@@ -2,6 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Book a bed', ~{::main})}">
 <main class="container narrow py-5">
   <h1 class="h2">Book a bed</h1>
+  <p th:replace="~{messages :: demo}"></p>
   <p class="mb-1"><strong th:text="${hostel.name()}"></strong></p>
   <p th:text="|${room.sharing() == 1 ? 'Single room' : room.sharing() + ' beds per room'}, ₹${#numbers.formatInteger(room.monthlyRent(), 1, 'COMMA')} ${hostel.type().per}|"></p>
   <p>The owner sees your name and phone number and accepts or declines your request. You pay nothing here.</p>

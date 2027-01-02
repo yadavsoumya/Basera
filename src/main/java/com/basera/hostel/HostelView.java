@@ -16,6 +16,11 @@ record HostelView(Long id, String name, String address, PlaceType type, Gender g
 				h.photos.stream().map(photo -> photo.id).toList());
 	}
 
+	/** One of the made-up places from V6__demo_places.sql. */
+	public boolean demo() {
+		return name.endsWith(" (demo)");
+	}
+
 	record Room(Long id, int sharing, int monthlyRent, int totalBeds, int availableBeds, boolean stale, String age) {
 
 		/** An old count is not trusted, so students can still ask. */

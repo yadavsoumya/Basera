@@ -22,11 +22,7 @@ Needs JDK 17 or newer. Docker is not needed.
 
 Open http://localhost:8081. The app creates its own tables.
 
-To start with made-up hostels, run this instead. It adds them only if there are no hostels yet. Use it on a development database, not the live one.
-
-```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
-```
+Every city starts with four made-up places marked "(demo)". To remove them from a database, run `delete from users where email = 'demo@basera.invalid'`.
 
 ## Test
 
